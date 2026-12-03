@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import WorkGrid from '../../components/WorkGrid.astro';
+import Cta from '../../components/Cta.astro';
+import { works } from '../../data/site';
+---
+<Base title="Work" preload={false}>
+  <section class="intro wrap">
+    <p class="eyebrow" data-reveal>{works.length} projects</p>
+    <h1 class="caps display-xl" data-split="pre">Our <span class="serif accent">work</span></h1>
+    <p class="lede" data-reveal>Every site here was designed, filmed and built in-house. Open one for the story behind it.</p>
+  </section>
+  <WorkGrid showHead={false} />
+  <Cta />
+</Base>
+
+<style>
+  .intro { padding-top: clamp(160px, 22vh, 240px); display: grid; gap: 20px; }
+  h1 { margin: 0; }
+</style>

@@ -1,0 +1,167 @@
+---
+import { capabilities, gallery, relight, url } from '../data/site';
+const trail = gallery.slice(8, 14);
+---
+<section class="section caps-section" aria-label="What we build">
+  <div class="wrap">
+    <div class="section-head split">
+      <h2 class="caps display-l" data-split>What we <span class="serif accent">build</span></h2>
+      <p class="lede" data-reveal>Movement is what makes a visitor stop. Pick a capability and play with it on the right: every demo is live, not a video.</p>
+    </div>
+    <div class="layout" data-cap-root>
+      <ol class="list">
+        {capabilities.map((c, i) => (
+          <li>
+            <button class:list={['item', { on: i === 0 }]} data-cap-item={i}>
+              <span class="num">{String(i + 1).padStart(2, '0')}</span>
+              <span class="name caps">{c.name}</span>
+              <span class="text">{c.text}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div class="stage media" data-cap-stage>
+        <!-- 0 · scroll-scrubbed film: move the pointer left→right to scrub -->
+        <div class="panel on" data-panel="0" data-cursor="Scrub">
+          <canvas data-film={url("/media/frames/hero")}></canvas>
+          <span class="hint">← move to scrub →</span>
+        </div>
+        <!-- 1 · real-time WebGL: liquid metal that bends under the cursor -->
+        <div class="panel" data-panel="1" data-cursor="Stir">
+          <canvas data-gl></canvas>
+          <span class="hint">shader · reacts to the cursor</span>
+        </div>
+        <!-- 2 · product turn: pointer x rotates the object -->
+        <div class="panel" data-panel="2" data-cursor="Turn">
+          <canvas data-film={url("/media/frames/orbit")}></canvas>
+          <span class="hint">← drag the light around →</span>
+        </div>
+        <!-- 3 · day / night: a wipe follows the pointer -->
+        <div class="panel" data-panel="3" data-cursor="Relight">
+          <img src={relight.day} alt="" loading="lazy" draggable="false" />
+          <img class="night" src={relight.night} alt="" loading="lazy" draggable="false" data-night />
+          <span class="hint">pointer = the edge between day and night</span>
+        </div>
+        <!-- 4 · interactive imagery: images bloom under the pointer -->
+        <div class="panel" data-panel="4" data-cursor="Play" data-trail={JSON.stringify(trail)}>
+          <div class="trail" data-trail-layer></div>
+          <span class="hint">move the pointer</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { gsap, reduced } from '../scripts/motion';
+  import { FrameScrub } from '../scripts/frame-scrub';
+  import { shaderQuad, THREE } from '../scripts/quad';
+
+  const root = document.querySelector<HTMLElement>('[data-cap-root]');
+  if (root) {
+    const items = [...root.querySelectorAll<HTMLElement>('[data-cap-item]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+    const stage = root.querySelector<HTMLElement>('[data-cap-stage]')!;
+    let cur = 0, hover = false;
+    const px = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5 };
+    stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); px.tx = (e.clientX - r.left) / r.width; px.ty = (e.clientY - r.top) / r.height; hover = true; });
+    stage.addEventListener('pointerleave', () => (hover = false));
+
+    // --- 0 & 2: frame scrubbers, created on first use
+    const films = new Map<number, FrameScrub>();
+    const film = (i: number) => {
+      if (!films.has(i)) {
+        const c = panels[i].querySelector<HTMLCanvasElement>('[data-film]')!;
+        films.set(i, new FrameScrub(c, { src: c.dataset.film!, onFirst: () => c.classList.add('ready') }));
+      }
+      return films.get(i)!;
+    };
+    // --- 1: shader, created on first use
+    let gl: ReturnType<typeof shaderQuad> | null = null;
+    const mouse = new THREE.Vector2(0.5, 0.5);
+    const makeGl = () => {
+      if (gl) return;
+      gl = shaderQuad(panels[1].querySelector('canvas')!, /* glsl */ `
+        varying vec2 vUv; uniform float uTime; uniform vec2 uRes, uMouse;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+          return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+        float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++){ v += a*n(p); p = p*2.1 + 3.7; a *= 0.5; } return v; }
+        void main(){
+          float a = uRes.x / uRes.y; vec2 p = (vUv - 0.5) * vec2(a, 1.0) * 3.0; vec2 m = (uMouse - 0.5) * vec2(a, 1.0) * 3.0;
+          float d = length(p - m); p += normalize(p - m + 1e-4) * 0.6 * exp(-d * d * 1.2);
+          float t = uTime * 0.12;
+          float f = fbm(p + vec2(fbm(p + t), fbm(p - t)) * 2.0);
+          vec3 nrm = normalize(vec3(dFdx(f), dFdy(f), 0.02));
+          vec3 l = normalize(vec3(0.4, 0.6, 0.7));
+          float spec = pow(max(dot(reflect(-l, nrm), vec3(0, 0, 1)), 0.0), 24.0);
+          vec3 base = mix(vec3(0.08, 0.08, 0.1), vec3(0.85, 0.75, 0.55), smoothstep(0.3, 0.8, f));
+          vec3 col = base * (0.4 + 0.6 * max(dot(nrm, l), 0.0)) + spec * 1.2 + vec3(0.56, 0.49, 1.0) * exp(-d * d * 2.0) * 0.35;
+          gl_FragColor = vec4(col, 1.0);
+        }`, { uMouse: { value: mouse } }, { dpr: 1 });
+    };
+    // --- 3: day/night wipe
+    const night = panels[3].querySelector<HTMLElement>('[data-night]')!;
+    // --- 4: image trail
+    const trailLayer = panels[4].querySelector<HTMLElement>('[data-trail-layer]')!;
+    const trailSrcs: string[] = JSON.parse(panels[4].dataset.trail!);
+    let lastTrail = { x: -1, y: -1 }, ti = 0;
+    const spawn = (x: number, y: number) => {
+      if (Math.hypot(x - lastTrail.x, y - lastTrail.y) < 0.09) return;
+      lastTrail = { x, y };
+      const img = document.createElement('img');
+      img.src = trailSrcs[ti++ % trailSrcs.length];
+      img.style.left = `${x * 100}%`; img.style.top = `${y * 100}%`;
+      trailLayer.appendChild(img);
+      gsap.fromTo(img, { xPercent: -50, yPercent: -50, scale: 0.4, rotate: gsap.utils.random(-12, 12), opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'power3.out' });
+      gsap.to(img, { scale: 0.6, opacity: 0, y: 60, filter: 'blur(10px)', duration: 0.9, delay: 0.7, ease: 'power2.in', onComplete: () => img.remove() });
+    };
+
+    const set = (i: number) => {
+      cur = i;
+      items.forEach((el, j) => el.classList.toggle('on', i === j));
+      panels.forEach((p, j) => p.classList.toggle('on', i === j));
+      if (i === 0 || i === 2) film(i);
+      if (i === 1) makeGl();
+    };
+    items.forEach((el, i) => { el.addEventListener('pointerenter', () => set(i)); el.addEventListener('focus', () => set(i)); el.addEventListener('click', () => set(i)); });
+
+    let visible = false;
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) set(cur); }, { rootMargin: '200px' }).observe(stage);
+    let drift = 0;
+    const tick = (t: number) => {
+      requestAnimationFrame(tick);
+      if (!visible) return;
+      px.x += (px.tx - px.x) * 0.08; px.y += (px.ty - px.y) * 0.08;
+      drift = hover ? px.x : 0.5 + 0.5 * Math.sin(t * 0.00035);          // idle: slow auto-scrub
+      if (cur === 0 || cur === 2) films.get(cur)?.set(reduced ? 0.5 : drift);
+      if (cur === 1) mouse.set(px.x, 1 - px.y);
+      if (cur === 3) night.style.clipPath = `inset(0 0 0 ${(hover ? px.x : 0.5 + 0.45 * Math.sin(t * 0.0005)) * 100}%)`;
+      if (cur === 4 && hover) spawn(px.tx, px.ty);
+    };
+    requestAnimationFrame(tick);
+  }
+</script>
+
+<style>
+  .layout { display: grid; gap: 40px; }
+  @media (min-width: 960px) { .layout { grid-template-columns: 1fr 1.1fr; align-items: start; } .stage { position: sticky; top: 100px; } }
+  .list { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .item { width: 100%; display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; text-align: left; padding: 24px 0; border-bottom: 1px solid var(--line); color: var(--faint); transition: color 0.4s; }
+  .num { font-size: 13px; padding-top: 10px; }
+  .name { font-size: clamp(34px, 3.6vw, 54px); transition: transform 0.6s var(--ease-out); }
+  .text { grid-column: 2; max-width: 30rem; max-height: 0; font-size: 15px; color: var(--muted); overflow: hidden; opacity: 0; transition: opacity 0.5s, margin 0.5s, max-height 0.6s var(--ease-out); }
+  .item:global(.on) { color: var(--ink); }
+  .item:global(.on) .name { transform: translateX(10px); }
+  .item:global(.on) .text { opacity: 1; margin-top: 6px; max-height: 8em; }
+  .stage { aspect-ratio: 4 / 3.4; touch-action: none; }
+  .panel { position: absolute; inset: 0; opacity: 0; transform: scale(1.04); transition: opacity 0.6s, transform 1.2s var(--ease-out); pointer-events: none; }
+  .panel:global(.on) { opacity: 1; transform: none; pointer-events: auto; }
+  .panel canvas, .panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .panel canvas[data-film] { opacity: 0; transition: opacity 0.6s; }
+  .panel canvas:global(.ready) { opacity: 1; }
+  .night { clip-path: inset(0 0 0 50%); }
+  .hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: rgb(255 255 255 / 0.55); background: rgb(0 0 0 / 0.35); padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(6px); white-space: nowrap; }
+  .trail { position: absolute; inset: 0; background: radial-gradient(ellipse at center, #1a1a22, #0a0a0e); overflow: hidden; }
+  .trail :global(img) { position: absolute; width: 34%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; box-shadow: 0 20px 50px rgb(0 0 0 / 0.6); pointer-events: none; }
+</style>

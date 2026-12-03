@@ -1,0 +1,30 @@
+---
+import { statement, logos } from '../data/site';
+---
+<section class="section statement">
+  <div class="wrap">
+    <p class="eyebrow" data-reveal>What we do</p>
+    <p class="text" data-lit>{statement}</p>
+  </div>
+  <div class="logos">
+    <p class="wrap eyebrow">Trusted by brands that like to be looked at</p>
+    <div class="marquee" style="--dur:36s;--gap:80px">
+      {[0, 1].map(() => (
+        <div class="marquee-track" aria-hidden="true">
+          {logos.map((l, i) => <span class={`logo f${i % 4}`}>{l}</span>)}
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .text { margin: 28px 0 0; font-size: clamp(30px, 4.2vw, 64px); line-height: 1.08; letter-spacing: -0.04em; font-weight: 500; max-width: 22ch; max-width: none; }
+  .logos { margin-top: clamp(80px, 10vw, 140px); display: grid; gap: 32px; }
+  .logo { font-size: clamp(28px, 3vw, 44px); color: rgb(255 255 255 / 0.5); white-space: nowrap; transition: color 0.3s; }
+  .logo:hover { color: var(--ink); }
+  .f0 { font-family: var(--font-caps); letter-spacing: 0.04em; }
+  .f1 { font-family: var(--font-serif); font-style: italic; }
+  .f2 { font-weight: 800; letter-spacing: -0.06em; }
+  .f3 { font-weight: 300; letter-spacing: 0.2em; text-transform: uppercase; font-size: clamp(20px, 2vw, 28px); }
+</style>

@@ -1,0 +1,59 @@
+---
+import { works, url, type Work } from '../data/site';
+interface Props { items?: Work[]; title?: string; showHead?: boolean }
+const { items = works, title = 'Selected work', showHead = true } = Astro.props;
+---
+<section class="section" id="work">
+  <div class="wrap">
+    {showHead && (
+      <div class="section-head split">
+        <h2 class="caps display-l" data-split>{title}</h2>
+        <div>
+          <p class="lede" data-reveal>Client sites designed, filmed and engineered in-house. Every one plays like a short film and loads like a landing page.</p>
+          <a href={url("/work")} class="btn btn-ghost" style="margin-top:20px" data-reveal>All projects <span class="arrow">→</span></a>
+        </div>
+      </div>
+    )}
+    <div class="grid">
+      {items.map((w, i) => (
+        <a href={url(`/work/${w.slug}`)} class={`card c${i % 6}`} data-cursor="View" data-reveal style={`--d:${(i % 2) * 120}ms`}>
+          <div class="media">
+            {w.video
+              ? <video data-lazy data-src={w.video} poster={w.poster} muted loop playsinline preload="none" aria-hidden="true"></video>
+              : <img src={w.poster} alt="" loading="lazy" />}
+          </div>
+          <div class="meta">
+            <h3 class="caps">{w.title}</h3>
+            <span class="year">{w.year}</span>
+          </div>
+          <p class="sum">{w.summary}</p>
+          <ul class="tags">{w.tags.map((t) => <li>{t}</li>)}</ul>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid { display: grid; gap: clamp(40px, 5vw, 72px) clamp(20px, 3vw, 40px); grid-template-columns: 1fr; }
+  @media (min-width: 800px) {
+    .grid { grid-template-columns: repeat(12, 1fr); }
+    .c0 { grid-column: 1 / span 7; }
+    .c1 { grid-column: 8 / span 5; margin-top: 18vh; }
+    .c2 { grid-column: 2 / span 5; }
+    .c3 { grid-column: 7 / span 6; margin-top: 10vh; }
+    .c4 { grid-column: 1 / span 6; }
+    .c5 { grid-column: 7 / span 6; margin-top: 14vh; }
+  }
+  .card { display: block; }
+  .card .media { aspect-ratio: 4 / 3; }
+  .c1 .media, .c2 .media { aspect-ratio: 4 / 5; }
+  .card video, .card img { transition: transform 1.4s var(--ease-out), filter 0.6s; filter: saturate(0.85) brightness(0.9); }
+  .card:hover video, .card:hover img { transform: scale(1.05); filter: none; }
+  .meta { display: flex; align-items: baseline; justify-content: space-between; margin-top: 18px; }
+  .meta h3 { margin: 0; font-size: clamp(32px, 3.4vw, 52px); }
+  .year { font-size: 13px; color: var(--faint); }
+  .sum { margin: 6px 0 0; max-width: 34rem; font-size: 15px; color: var(--muted); }
+  .tags { display: flex; gap: 8px; padding: 0; margin: 14px 0 0; list-style: none; }
+  .tags li { font-size: 12px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); }
+</style>

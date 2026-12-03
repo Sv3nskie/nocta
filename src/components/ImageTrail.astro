@@ -1,0 +1,60 @@
+---
+import { gallery } from '../data/site';
+interface Props { images?: string[]; text?: string }
+const { images = gallery, text = 'Move your cursor' } = Astro.props;
+---
+<section class="trail" data-trail data-images={JSON.stringify(images)} aria-label="Image trail">
+  <h2 class="caps display-xl">{text}</h2>
+  <p class="hint">Images follow you. Fast moves leave longer trails.</p>
+</section>
+
+<script>
+  import { gsap, touch } from '../scripts/motion';
+  const root = document.querySelector<HTMLElement>('[data-trail]');
+  if (root) {
+    const srcs: string[] = JSON.parse(root.dataset.images!);
+    const pool = srcs.map((s) => { const im = new Image(); im.src = s; im.className = 'trail-img'; im.alt = ''; im.decoding = 'async'; return im; });
+    let i = 0, lx = 0, ly = 0, z = 1;
+    const spawn = (x: number, y: number, dx: number, dy: number) => {
+      const im = pool[i++ % pool.length].cloneNode() as HTMLImageElement;
+      root.append(im);
+      im.style.zIndex = String(z++);
+      gsap.set(im, { x, y, xPercent: -50, yPercent: -50, scale: 0.6, rotate: gsap.utils.random(-8, 8), opacity: 1 });
+      gsap.timeline({ onComplete: () => im.remove() })
+        .to(im, { scale: 1, x: x + dx * 1.5, y: y + dy * 1.5, duration: 0.7, ease: 'power3.out' })
+        .to(im, { opacity: 0, scale: 0.85, y: '+=60', filter: 'blur(6px)', duration: 0.8, ease: 'power2.in' }, 0.5);
+    };
+    const move = (cx: number, cy: number) => {
+      const r = root.getBoundingClientRect();
+      const x = cx - r.left, y = cy - r.top;
+      const dx = x - lx, dy = y - ly;
+      if (Math.hypot(dx, dy) > (touch ? 60 : 90)) { spawn(x, y, dx, dy); lx = x; ly = y; }
+    };
+    let lastInput = 0;
+    root.addEventListener('pointermove', (e) => { lastInput = performance.now(); move(e.clientX, e.clientY); });
+
+    // Idle autoplay: nobody moves the cursor while scrolling, so a ghost cursor sweeps a slow
+    // figure-eight through the section whenever it is on screen and the pointer has been still.
+    // Scrolling speeds the ghost up, so the trail reacts to the scrollbar too.
+    let visible = false, lastY = scrollY, t = 0;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.2 }).observe(root);
+    const ghost = () => {
+      requestAnimationFrame(ghost);
+      if (!visible || performance.now() - lastInput < 1600) { lastY = scrollY; return; }
+      const r = root.getBoundingClientRect();
+      const dy = Math.abs(scrollY - lastY); lastY = scrollY;
+      t += 0.0075 + Math.min(0.03, dy * 0.0006);
+      const x = r.left + r.width * (0.5 + 0.36 * Math.sin(t * 1.0));
+      const y = r.top + r.height * (0.5 + 0.28 * Math.sin(t * 2.0 + 0.6));
+      move(x, y);
+    };
+    requestAnimationFrame(ghost);
+  }
+</script>
+
+<style>
+  .trail { position: relative; height: 90svh; min-height: 520px; display: grid; place-content: center; text-align: center; overflow: hidden; border-block: 1px solid var(--line); background: radial-gradient(ellipse at center, #101016, var(--bg) 70%); touch-action: pan-y; }
+  h2 { margin: 0; position: relative; z-index: 0; pointer-events: none; color: rgb(255 255 255 / 0.9); mix-blend-mode: difference; }
+  .hint { position: relative; margin: 16px 0 0; font-size: 14px; color: var(--faint); pointer-events: none; }
+  .trail :global(.trail-img) { position: absolute; left: 0; top: 0; width: clamp(140px, 16vw, 240px); aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; pointer-events: none; box-shadow: 0 20px 50px rgb(0 0 0 / 0.5); will-change: transform, opacity; }
+</style>

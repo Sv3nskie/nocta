@@ -1,0 +1,90 @@
+---
+import { hero } from '../data/site';
+interface Props { frames?: string; poster?: string; length?: number }
+const { frames = hero.frames, poster = hero.poster, length = 320 } = Astro.props;
+---
+<section class="hero" data-hero style={`--len:${length}vh`} aria-label="Introduction">
+  <div class="sticky">
+    <img class="poster" src={poster} alt="" aria-hidden="true" fetchpriority="high" />
+    <canvas data-scrub data-src={frames} aria-hidden="true"></canvas>
+    <div class="shade"></div>
+
+    <div class="top" data-hero-top>
+      <p class="eyebrow" data-reveal>Independent studio · Est. 2019</p>
+      <h1 class="caps title">
+        <span class="line" data-split="pre">{hero.titleTop}</span>
+        <span class="line" data-split="pre" style="--d:220ms"><em class="serif">{hero.titleBottom.split(' ')[0]}</em> {hero.titleBottom.split(' ').slice(1).join(' ')}</span>
+      </h1>
+    </div>
+
+    <p class="invite caps" data-hero-invite><span data-split="pre" style="--d:650ms">{hero.invite}</span></p>
+
+    <div class="bottom wrap" data-hero-bottom>
+      <p class="lede">{hero.sub}</p>
+      <div class="ctas">
+        <a href="#work" class="btn btn-solid" data-magnetic>See the work <span class="arrow">→</span></a>
+        <a href="#contact" class="btn btn-ghost">Book a call</a>
+      </div>
+    </div>
+
+    <p class="end caps" data-hero-end>Every frame<br /><span class="serif accent">under your thumb</span></p>
+
+    <div class="progress" aria-hidden="true"><i data-hero-bar></i></div>
+  </div>
+</section>
+
+<script>
+  import { gsap, ScrollTrigger, reduced } from '../scripts/motion';
+  import { FrameScrub } from '../scripts/frame-scrub';
+
+  const section = document.querySelector<HTMLElement>('[data-hero]')!;
+  const canvas = section.querySelector<HTMLCanvasElement>('[data-scrub]')!;
+  const src = canvas.dataset.src!;
+  const show = () => canvas.classList.add('ready');
+
+  let scrub: FrameScrub | null = null;
+  if (!reduced) {
+    scrub = new FrameScrub(canvas, { src, mode: 'frames', onFirst: show });
+    // no frame sequence? fall back to the all-keyframe mp4 next to it
+    scrub.ready.catch(() => { scrub?.destroy(); scrub = new FrameScrub(canvas, { src: `${src}.mp4`, mode: 'video', onFirst: show }); });
+  }
+
+  const tl = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: {
+      trigger: section, start: 'top top', end: 'bottom bottom', scrub: true,
+      onUpdate: (st) => scrub?.set(st.progress),
+    },
+  });
+  tl.to('[data-hero-invite]', { opacity: 0, scale: 1.15, filter: 'blur(10px)', duration: 0.12 }, 0)
+    .to('[data-hero-top]', { yPercent: -60, opacity: 0, duration: 0.3 }, 0.02)
+    .to('[data-hero-bottom]', { y: 60, opacity: 0, duration: 0.2 }, 0.05)
+    .fromTo(canvas, { scale: 1.12 }, { scale: 1, duration: 1 }, 0)
+    .fromTo('[data-hero-end]', { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.15 }, 0.72)
+    .fromTo('[data-hero-bar]', { scaleX: 0 }, { scaleX: 1, duration: 1 }, 0);
+  ScrollTrigger.refresh();
+</script>
+
+<style>
+  .hero { position: relative; height: var(--len); }
+  .sticky { position: sticky; top: 0; height: var(--stage-h, 100dvh); overflow: hidden; background: var(--bg); }
+  .poster, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  canvas { opacity: 0; transition: opacity 1.2s var(--ease-out); transform-origin: 50% 50%; }
+  canvas:global(.ready) { opacity: 1; }
+  .shade { position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, rgb(5 5 7 / 0.7) 0%, rgb(5 5 7 / 0.35) 30%, transparent 60%),
+      linear-gradient(to bottom, rgb(5 5 7 / 0.85), transparent 30%, transparent 65%, rgb(5 5 7 / 0.95)); }
+  .top { position: absolute; inset: 0 0 auto; padding: clamp(110px, 16vh, 160px) var(--gutter) 0; text-align: center; display: grid; justify-items: center; gap: 18px; }
+  .title { margin: 0; font-size: clamp(54px, min(11vw, 13vh), 150px); line-height: 0.88; }
+  .title .line { display: block; white-space: nowrap; }
+  .title em { font-size: 1.02em; letter-spacing: -0.02em; padding-right: 0.06em; color: var(--accent); }
+  .invite { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: clamp(30px, 5vw, 72px); text-shadow: 0 2px 30px rgb(5 5 7 / 0.9); pointer-events: none; }
+  .bottom { position: absolute; left: 0; right: 0; bottom: 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: end; justify-content: space-between; }
+  .bottom .lede { max-width: 30rem; margin: 0; }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .end { position: absolute; left: var(--gutter); bottom: 64px; margin: 0; font-size: clamp(48px, 8vw, 120px); opacity: 0; }
+  .end .serif { text-transform: none; font-size: 0.9em; }
+  .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
+  .progress i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+</style>

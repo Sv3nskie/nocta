@@ -1,0 +1,58 @@
+<div class="cursor" aria-hidden="true"><div class="ring"><span data-cursor-label></span></div><div class="dot"></div></div>
+
+<script>
+  import { gsap, touch } from '../scripts/motion';
+  if (!touch) {
+    const root = document.querySelector<HTMLElement>('.cursor')!;
+    const ring = root.querySelector<HTMLElement>('.ring')!;
+    const dot = root.querySelector<HTMLElement>('.dot')!;
+    const label = root.querySelector<HTMLElement>('[data-cursor-label]')!;
+    root.classList.add('on');
+    document.documentElement.classList.add('has-cursor');
+    const rx = gsap.quickTo(ring, 'x', { duration: 0.18, ease: 'power3' });
+    const ry = gsap.quickTo(ring, 'y', { duration: 0.18, ease: 'power3' });
+    const dx = gsap.quickTo(dot, 'x', { duration: 0.03 });
+    const dy = gsap.quickTo(dot, 'y', { duration: 0.03 });
+    addEventListener('pointermove', (e) => { rx(e.clientX); ry(e.clientY); dx(e.clientX); dy(e.clientY); });
+
+    // data-cursor="View" on any element grows the ring with a label
+    document.addEventListener('pointerover', (e) => {
+      const t = (e.target as HTMLElement).closest<HTMLElement>('[data-cursor], a, button');
+      if (!t) return;
+      const text = t.dataset.cursor || '';
+      root.classList.toggle('big', !!text);
+      root.classList.toggle('hover', !text);
+      label.textContent = text;
+    });
+    document.addEventListener('pointerout', (e) => {
+      const t = (e.target as HTMLElement).closest('[data-cursor], a, button');
+      if (t && !t.contains(e.relatedTarget as Node)) root.classList.remove('big', 'hover');
+    });
+
+    // [data-magnetic] buttons pull toward the cursor
+    document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach((el) => {
+      const mx = gsap.quickTo(el, 'x', { duration: 0.6, ease: 'elastic.out(1,0.4)' });
+      const my = gsap.quickTo(el, 'y', { duration: 0.6, ease: 'elastic.out(1,0.4)' });
+      el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        mx((e.clientX - r.left - r.width / 2) * 0.3);
+        my((e.clientY - r.top - r.height / 2) * 0.4);
+      });
+      el.addEventListener('pointerleave', () => { mx(0); my(0); });
+    });
+  }
+</script>
+
+<style>
+  .cursor { display: none; }
+  .cursor.on { display: block; }
+  .ring, .dot { position: fixed; left: 0; top: 0; z-index: 300; pointer-events: none; border-radius: 50%; }
+  .dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--ink); mix-blend-mode: difference; }
+  .ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; display: grid; place-items: center; border: 1px solid rgb(255 255 255 / 0.35); transition: width 0.45s var(--ease-out), height 0.45s var(--ease-out), margin 0.45s var(--ease-out), background 0.3s, border-color 0.3s; }
+  .ring span { font-size: 12px; font-weight: 500; color: #000; opacity: 0; transition: opacity 0.2s; }
+  .hover .ring { width: 56px; height: 56px; margin: -28px 0 0 -28px; border-color: rgb(255 255 255 / 0.7); }
+  .big .ring { width: 96px; height: 96px; margin: -48px 0 0 -48px; background: var(--ink); border-color: transparent; }
+  .big .ring span { opacity: 1; }
+  .big .dot { opacity: 0; }
+  @media (pointer: fine) { :global(html.has-cursor), :global(html.has-cursor *) { cursor: none !important; } }
+</style>

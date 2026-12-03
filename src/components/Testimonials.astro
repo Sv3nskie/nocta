@@ -1,0 +1,35 @@
+---
+import { testimonials } from '../data/site';
+const rows = [testimonials.slice(0, 3), testimonials.slice(3)];
+---
+<section class="section t" aria-label="Testimonials">
+  <div class="wrap section-head">
+    <h2 class="caps display-l" data-split>Kind <span class="serif accent">words</span></h2>
+  </div>
+  <div class="rows">
+    {rows.map((row, r) => (
+      <div class:list={['marquee', { reverse: r === 1 }]} style="--dur:55s;--gap:20px">
+        {[0, 1].map((k) => (
+          <div class="marquee-track" aria-hidden={k === 1 ? 'true' : undefined}>
+            {[...row, ...row].map((t) => (
+              <figure class="card">
+                <div class="stars" aria-label="5 stars">★★★★★</div>
+                <blockquote>“{t.quote}”</blockquote>
+                <figcaption><b>{t.name}</b> · {t.role}</figcaption>
+              </figure>
+            ))}
+          </div>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .rows { display: grid; gap: 20px; }
+  .card { margin: 0; width: clamp(300px, 30vw, 420px); padding: 28px; border-radius: 20px; background: var(--glass); border: 1px solid var(--glass-line); backdrop-filter: blur(10px); display: grid; gap: 16px; align-content: space-between; }
+  .stars { color: var(--accent); letter-spacing: 3px; font-size: 13px; }
+  blockquote { margin: 0; font-size: 18px; line-height: 1.45; letter-spacing: -0.02em; }
+  figcaption { font-size: 13px; color: var(--faint); }
+  figcaption b { color: var(--ink); font-weight: 500; }
+</style>

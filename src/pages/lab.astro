@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+import Lab from '../components/lab/LabSection.astro';
+import FloatingGalleryHero from '../components/lab/FloatingGalleryHero.astro';
+import ScrubStory from '../components/ScrubStory.astro';
+import LensReveal from '../components/lab/LensReveal.astro';
+import EyeTracking from '../components/lab/EyeTracking.astro';
+import PaperCrumple from '../components/lab/PaperCrumple.astro';
+import DayNight from '../components/DayNight.astro';
+import CardFan from '../components/lab/CardFan.astro';
+import ElasticGallery from '../components/lab/ElasticGallery.astro';
+import CurtainFilm from '../components/lab/CurtainFilm.astro';
+import Colorways from '../components/lab/Colorways.astro';
+import StackedDeck from '../components/lab/StackedDeck.astro';
+import OrbitLogos from '../components/lab/OrbitLogos.astro';
+import { gallery, works, url } from '../data/site';
+---
+<Base title="Lab" description="One compact example of every effect category." preload={false}>
+  <FloatingGalleryHero />
+
+  <Lab n="01" cat="Scroll-driven film" id="scroll-film" text="Frames drawn on canvas, stepped by scroll. Short version: three beats." full>
+    <ScrubStory src={url("/media/frames/hero")} poster={url("/media/frames/hero-poster.webp")} length={220} id="lab-film"
+      beats={[
+        { kicker: 'Frame scrub', title: 'You are the playhead', text: 'Scroll forward, the film plays. Scroll back, it rewinds.' },
+        { kicker: 'Coarse to fine', title: 'Loads while you scrub', text: 'Every 8th frame first, then the rest fill in.' },
+        { kicker: 'Fallback', title: 'All-keyframe mp4', text: 'Touch devices seek a keyframe-only video instead.' },
+      ]} />
+  </Lab>
+
+  <Lab n="02" cat="Hover reveal" id="hover1" text="A blueprint lens follows the pointer and strips the photo down to its technical layer.">
+    <LensReveal image={gallery[2]} />
+  </Lab>
+
+  <Lab n="03" cat="Eye tracking" id="eyes1" text="Pupils and head follow the cursor. Click to blink.">
+    <EyeTracking />
+  </Lab>
+
+  <Lab n="04" cat="Gesture control" id="gesture1" text="Close your hand on camera to crumple the sheet. Drag works without a camera.">
+    <PaperCrumple image={gallery[5]} />
+  </Lab>
+
+  <Lab n="05" cat="Relight" id="daynight" text="Flip the switch: a radial wipe swaps the day plate for the night plate; the cursor is a lamp." full>
+    <DayNight />
+  </Lab>
+
+  <Lab n="06" cat="Carousel" id="card-fan-carousel" text="Fanned cards; arrows rotate the fan, the front card lifts and reads its title.">
+    <CardFan />
+  </Lab>
+
+  <Lab n="07" cat="Gallery" id="elastic-expanding-gallery" text="Hover or tap a panel and it springs open with an overshoot.">
+    <ElasticGallery />
+  </Lab>
+
+  <Lab n="08" cat="Video hero" id="curtain-film" text="Scroll parts the drapes; the film is already playing behind them.">
+    <CurtainFilm video={works[1].video ?? url("/media/stock/videos/work-2.mp4")} poster={works[1].poster} title="Opening night" />
+  </Lab>
+
+  <Lab n="09" cat="Product" id="product-colorways" text="Pick a swatch: the product flies out, the next one springs in, the room repaints.">
+    <Colorways image={gallery[9]} />
+  </Lab>
+
+  <Lab n="10" cat="Testimonials" id="stacked-deck-testimonials" text="Quotes stacked as a deck. The top card drops and the next slides forward.">
+    <StackedDeck />
+  </Lab>
+
+  <Lab n="11" cat="Logos" id="orbit-logo-arcs" text="Partners orbit on two counter-rotating rings. Pure CSS.">
+    <OrbitLogos />
+  </Lab>
+</Base>

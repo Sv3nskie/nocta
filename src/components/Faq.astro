@@ -1,0 +1,41 @@
+---
+import { faq } from '../data/site';
+const ld = {
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+};
+---
+<section class="section" id="faq" aria-label="FAQ">
+  <div class="wrap grid">
+    <div class="section-head">
+      <h2 class="caps display-xl" data-split>FAQ</h2>
+      <p class="lede" data-reveal>Straight answers to what people ask first.</p>
+    </div>
+    <div class="list">
+      {faq.map((f, i) => (
+        <details name="faq" open={i === 0}>
+          <summary><span>{f.q}</span><i aria-hidden="true"></i></summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+  <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+</section>
+
+<style>
+  .grid { display: grid; gap: 40px; }
+  @media (min-width: 960px) { .grid { grid-template-columns: 1fr 1.4fr; } .section-head { position: sticky; top: 120px; align-self: start; } }
+  .list { border-top: 1px solid var(--line); }
+  details { border-bottom: 1px solid var(--line); interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; transition: height 0.5s var(--ease-out), content-visibility 0.5s allow-discrete; }
+  details[open]::details-content { height: auto; }
+  summary { list-style: none; display: flex; justify-content: space-between; gap: 24px; align-items: center; padding: 26px 0; cursor: pointer; font-size: clamp(18px, 1.6vw, 22px); letter-spacing: -0.02em; }
+  summary::-webkit-details-marker { display: none; }
+  summary i { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); transition: transform 0.5s var(--ease-out), background 0.3s; }
+  summary i::before, summary i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.5px; margin: -0.75px 0 0 -6px; background: currentColor; }
+  summary i::after { transform: rotate(90deg); transition: transform 0.5s var(--ease-out); }
+  details[open] summary i { background: var(--ink); color: #000; }
+  details[open] summary i::after { transform: none; }
+  details p { margin: 0; padding-bottom: 26px; max-width: 40rem; color: var(--muted); }
+</style>

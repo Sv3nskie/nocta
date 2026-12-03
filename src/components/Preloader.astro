@@ -1,0 +1,68 @@
+---
+import { site } from '../data/site';
+---
+<div class="pre" aria-hidden="true">
+  <div class="pre-mark caps"><span>{site.brand}</span></div>
+  <div class="pre-bar"><i></i></div>
+  <div class="pre-count caps"><span data-pre-count>0</span>%</div>
+</div>
+
+<script is:inline>
+  // Runs before paint so the hero is hidden until the curtain lifts.
+  (function () {
+    var h = document.documentElement;
+    if (sessionStorage.getItem('pre-seen')) { h.dataset.pre = 'done'; return; }
+    h.dataset.pre = 'on';
+  })();
+</script>
+
+<script>
+  const h = document.documentElement;
+  if (h.dataset.pre === 'on') {
+    const count = document.querySelector<HTMLElement>('[data-pre-count]')!;
+    const bar = document.querySelector<HTMLElement>('.pre-bar i')!;
+    let shown = 0, loaded = 0;
+    const imgs = [...document.images];
+    const total = Math.max(imgs.length, 1);
+    imgs.forEach((im) => {
+      if (im.complete) loaded++;
+      else { im.addEventListener('load', () => loaded++, { once: true }); im.addEventListener('error', () => loaded++, { once: true }); }
+    });
+    const start = performance.now();
+    requestAnimationFrame(() => (h.dataset.pre = 'in'));
+    const tick = (now: number) => {
+      const real = Math.min(loaded / total, 1);
+      const time = Math.min((now - start) / 1600, 1);
+      const goal = Math.min(real * 0.6 + time * 0.4, 1) * 100;
+      shown += (goal - shown) * 0.12;
+      count.textContent = String(Math.round(shown));
+      bar.style.transform = `scaleX(${shown / 100})`;
+      if (shown > 99.4 || now - start > 4500) {
+        count.textContent = '100';
+        h.dataset.pre = 'lift';
+        sessionStorage.setItem('pre-seen', '1');
+        window.dispatchEvent(new Event('preloader:lift'));
+        setTimeout(() => (h.dataset.pre = 'done'), 1100);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+</script>
+
+<style>
+  .pre { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--bg); transition: transform 1s var(--ease-io), visibility 0s 1s; }
+  :global(html[data-pre='done']) .pre { visibility: hidden; transform: translateY(-100%); }
+  :global(html[data-pre='lift']) .pre { transform: translateY(-100%); }
+  .pre-mark { overflow: hidden; font-size: clamp(72px, 16vw, 220px); line-height: 0.85; }
+  .pre-mark span { display: block; transform: translateY(110%); transition: transform 0.9s var(--ease-out); }
+  :global(html[data-pre='in']) .pre-mark span, :global(html[data-pre='lift']) .pre-mark span { transform: none; }
+  .pre-bar { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 48px; height: 1px; background: var(--line); }
+  .pre-bar i { position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0); }
+  .pre-count { position: absolute; right: var(--gutter); bottom: 64px; font-size: 28px; color: var(--muted); }
+  /* hide hero + header while curtain is down */
+  :global(html[data-pre='on'] .site-header), :global(html[data-pre='in'] .site-header) { opacity: 0; }
+  :global(html[data-pre='lift'] .site-header) { animation: drop 0.9s var(--ease-out) 0.45s both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-20px); } }
+</style>

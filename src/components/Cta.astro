@@ -1,0 +1,138 @@
+---
+import { site } from '../data/site';
+---
+<section class="cta" id="contact" aria-label="Contact" data-cursor="Stir">
+  <canvas data-cta-canvas aria-hidden="true"></canvas>
+  <div class="inner wrap">
+    <p class="eyebrow">Now booking new projects</p>
+    <h2 class="caps title" data-split>Let's make something <span class="serif">people stop for</span></h2>
+    <div class="actions" data-reveal>
+      <a class="btn btn-solid big" href={`mailto:${site.email}`} data-magnetic>Start a project <span class="arrow">→</span></a>
+      <a class="btn btn-ghost big" href="#">Book a 20-min call</a>
+    </div>
+    <p class="note">Free, no obligation. Usually a reply within a day.</p>
+  </div>
+</section>
+
+<script>
+  /**
+   * Fluid rainbow particles. ~14k points ride a curl-noise flow field; the cursor
+   * stirs a vortex into it (tangential pull + gentle push), press to pull harder.
+   * Colour = hue from flow direction, drifting with time → rainbow ribbons.
+   * Additive soft sprites + a fading feedback trail give the "fluid" look.
+   */
+  import * as THREE from 'three';
+  import { reduced, touch } from '../scripts/motion';
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-cta-canvas]');
+  if (canvas) {
+    const section = canvas.parentElement!;
+    // density matched to the phone look (~0.02 particles per CSS px²), which reads brighter and more fluid than a fixed count
+    const N = touch ? 6000 : Math.min(12000, Math.max(7000, Math.round(innerWidth * innerHeight * 0.0075)));   // sparse ribbons, like the phone
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.autoClear = false;
+    const scene = new THREE.Scene();
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    let aspect = 1;
+
+    // fade quad = trails
+    const fade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x050507, transparent: true, opacity: touch ? 0.07 : 0.1, depthTest: false }));
+    const fadeScene = new THREE.Scene(); fadeScene.add(fade);
+
+    const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), vel = new Float32Array(N * 2), life = new Float32Array(N);
+    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    const respawn = (i: number) => { pos[i * 3] = rnd(-1, 1); pos[i * 3 + 1] = rnd(-1, 1); vel[i * 2] = 0; vel[i * 2 + 1] = 0; life[i] = rnd(0.3, 1); };
+    for (let i = 0; i < N; i++) respawn(i);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthTest: false, blending: THREE.AdditiveBlending, vertexColors: true,
+      uniforms: { uSize: { value: 2.2 * Math.min(devicePixelRatio, 1.5) } },
+      vertexShader: `varying vec3 vC; uniform float uSize; void main(){ vC = color; gl_Position = vec4(position.xy, 0.0, 1.0); gl_PointSize = uSize; }`,
+      fragmentShader: `varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.1, d); gl_FragColor = vec4(vC * a, a); }`,
+    });
+    scene.add(new THREE.Points(geo, mat));
+
+    // cheap value noise → curl
+    const hash = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+    const noise = (x: number, y: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      return hash(ix, iy) * (1 - ux) * (1 - uy) + hash(ix + 1, iy) * ux * (1 - uy) + hash(ix, iy + 1) * (1 - ux) * uy + hash(ix + 1, iy + 1) * ux * uy;
+    };
+    const E = 0.02;
+    const curl = (x: number, y: number, t: number, out: number[]) => {
+      const n1 = noise(x, y + E + t) - noise(x, y - E + t), n2 = noise(x + E, y + t) - noise(x - E, y + t);
+      out[0] = n1 / (2 * E); out[1] = -n2 / (2 * E);
+    };
+
+    const m = { x: 0, y: 0, tx: 0, ty: 0, on: 0, press: 0, vx: 0, vy: 0 };
+    section.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      m.tx = ((e.clientX - r.left) / r.width) * 2 - 1; m.ty = 1 - ((e.clientY - r.top) / r.height) * 2; m.on = 1;
+    });
+    section.addEventListener('pointerleave', () => (m.on = 0));
+    section.addEventListener('pointerdown', () => (m.press = 1));
+    addEventListener('pointerup', () => (m.press = 0));
+
+    let kR = 2.2;   // vortex falloff: radius fixed in CSS pixels so phones and desktops feel the same
+    const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setSize(w, h, false); aspect = w / h; kR = Math.pow(w / 2 / 170, 2); renderer.setClearColor(0x050507, 1); renderer.clear(); renderer.render(scene, cam); };
+    new ResizeObserver(resize).observe(canvas); resize();
+
+    let visible = false;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting), { rootMargin: '80px' }).observe(canvas);
+    const hsl = new THREE.Color();
+    const f = [0, 0];
+    let t = 0, mass = 0, pressA = 0;
+    const loop = () => {
+      requestAnimationFrame(loop);
+      if (!visible) return;
+      t += reduced ? 0 : 0.0016;
+      mass += (m.on - mass) * 0.06; pressA += (m.press - pressA) * 0.05;
+      const px = m.x, py = m.y;
+      m.x += (m.tx - m.x) * 0.14; m.y += (m.ty - m.y) * 0.14;
+      m.vx = m.x - px; m.vy = m.y - py;
+      const stir = Math.min(1, Math.hypot(m.vx, m.vy) * 25);
+      for (let i = 0; i < N; i++) {
+        const i3 = i * 3, i2 = i * 2;
+        let x = pos[i3], y = pos[i3 + 1];
+        curl(x * aspect * 0.9 + 10, y * 0.9 + 10, t, f);
+        let vx = vel[i2] + f[0] * 0.00035, vy = vel[i2 + 1] + f[1] * 0.00035;
+        // cursor vortex
+        const dx = x - m.x, dy = (y - m.y) / aspect, d2 = dx * dx + dy * dy;
+        const g = Math.exp(-d2 * kR) * mass;
+        const pull = (0.0019 + pressA * 0.0022) * g, swirl = (0.0046 + stir * 0.003) * g;
+        vx += (-dx * pull + -dy * swirl) + m.vx * g * 0.1;
+        vy += (-dy * pull * aspect + dx * swirl * aspect) + m.vy * g * 0.1;
+        vx *= 0.965; vy *= 0.965;
+        const spd = Math.hypot(vx, vy), cap = 0.006; if (spd > cap) { vx *= cap / spd; vy *= cap / spd; }
+        x += vx; y += vy;
+        life[i] -= 0.0012;
+        if (x < -1.02 || x > 1.02 || y < -1.02 || y > 1.02 || life[i] <= 0) { respawn(i); x = pos[i3]; y = pos[i3 + 1]; vx = 0; vy = 0; }
+        pos[i3] = x; pos[i3 + 1] = y; vel[i2] = vx; vel[i2 + 1] = vy;
+        const sp = Math.hypot(vx, vy);
+        const hue = (Math.atan2(vy, vx) / (Math.PI * 2) + t * 0.2 + x * 0.08 + 1) % 1;
+        const br = Math.min(0.85, 0.1 + sp * 110 + g * 0.3) * Math.min(1, life[i] * 4);
+        hsl.setHSL(hue, 0.8, 0.5 + g * 0.12);
+        col[i3] = hsl.r * br; col[i3 + 1] = hsl.g * br; col[i3 + 2] = hsl.b * br;
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+      renderer.render(fadeScene, cam);
+      renderer.render(scene, cam);
+    };
+    renderer.setClearColor(0x050507, 1); renderer.clear();
+    loop();
+  }
+</script>
+
+<style>
+  .cta { position: relative; min-height: 100svh; display: grid; place-items: center; overflow: hidden; text-align: center; touch-action: pan-y; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .inner { position: relative; display: grid; justify-items: center; gap: 28px; padding-block: 120px; pointer-events: none; }
+  .inner a { pointer-events: auto; }
+  .title { margin: 0; font-size: clamp(56px, 10vw, 150px); max-width: 12ch; text-shadow: 0 6px 40px rgb(0 0 0 / 0.7); }
+  .title .serif { display: block; font-size: 0.92em; color: var(--ink); opacity: 0.9; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .big { --h: 60px; padding: 0 32px; font-size: 15px; }
+  .note { margin: 0; font-size: 13px; color: var(--faint); }
+</style>

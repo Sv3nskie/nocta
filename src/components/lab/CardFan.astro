@@ -1,0 +1,44 @@
+---
+/** card-fan-carousel — fanned cards; hover/tap lifts one, arrows rotate the fan. */
+import { works, url } from '../../data/site';
+---
+<div class="fan" data-fan>
+  <div class="deck">
+    {works.map((w, i) => (
+      <a href={url(`/work/${w.slug}`)} class="card" style={`--i:${i}`} data-fan-card>
+        <img src={w.poster} alt={w.title} loading="lazy" draggable="false" />
+        <span class="caps">{w.title}</span>
+      </a>
+    ))}
+  </div>
+  <div class="ui"><button data-fan-prev aria-label="Previous">←</button><button data-fan-next aria-label="Next">→</button></div>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-fan]');
+  if (root) {
+    const cards = [...root.querySelectorAll<HTMLElement>('[data-fan-card]')];
+    const n = cards.length; let cur = Math.floor(n / 2);
+    const layout = () => cards.forEach((c, i) => {
+      const d = i - cur; c.style.setProperty('--d', String(d)); c.style.zIndex = String(100 - Math.abs(d)); c.classList.toggle('on', d === 0);
+    });
+    layout();
+    root.querySelector('[data-fan-prev]')!.addEventListener('click', () => { cur = (cur - 1 + n) % n; layout(); });
+    root.querySelector('[data-fan-next]')!.addEventListener('click', () => { cur = (cur + 1) % n; layout(); });
+    cards.forEach((c, i) => c.addEventListener('click', (e) => { if (i !== cur) { e.preventDefault(); cur = i; layout(); } }));
+  }
+</script>
+
+<style>
+  .fan { display: grid; gap: 24px; justify-items: center; }
+  .deck { position: relative; width: 100%; height: clamp(300px, 36vw, 460px); }
+  .card { position: absolute; left: 50%; bottom: 0; width: clamp(150px, 18vw, 240px); aspect-ratio: 3 / 4; margin-left: calc(clamp(150px, 18vw, 240px) / -2); border-radius: 14px; overflow: hidden; transform-origin: 50% 160%; transform: rotate(calc(var(--d) * 14deg)) translateY(0); transition: transform 0.7s var(--ease-out), filter 0.5s; box-shadow: 0 20px 60px rgb(0 0 0 / 0.6); filter: brightness(0.55); }
+  .card img { width: 100%; height: 100%; object-fit: cover; }
+  .card span { position: absolute; left: 14px; bottom: 10px; font-size: 24px; opacity: 0; transition: opacity 0.4s; text-shadow: 0 2px 14px #000; }
+  .card:global(.on) { filter: none; transform: rotate(0) translateY(-34px); }
+  .card:global(.on) span { opacity: 1; }
+  .card:hover { filter: brightness(0.9); }
+  .ui { display: flex; gap: 12px; }
+  .ui button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); transition: background 0.3s, color 0.3s; }
+  .ui button:hover { background: var(--ink); color: #000; }
+</style>

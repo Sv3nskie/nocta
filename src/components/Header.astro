@@ -1,0 +1,77 @@
+---
+import { site, url } from '../data/site';
+---
+<header class="site-header" data-header>
+  <div class="bar wrap">
+    <a href={url("/")} class="logo caps" aria-label={`${site.brand} home`}>{site.brand}<sup>®</sup></a>
+    <nav class="links" aria-label="Main">
+      {site.nav.map((l) => <a href={l.href} class="link"><span data-text={l.label}>{l.label}</span></a>)}
+    </nav>
+    <a href="#contact" class="btn btn-solid cta" data-magnetic>Start a project <span class="arrow">→</span></a>
+    <button class="burger" aria-label="Menu" aria-expanded="false" data-burger><i></i><i></i></button>
+  </div>
+  <div class="sheet" data-sheet>
+    {site.nav.map((l, i) => <a href={l.href} class="caps" style={`--i:${i}`}>{l.label}</a>)}
+    <a href="#contact" class="caps accent" style={`--i:${site.nav.length}`}>Contact</a>
+  </div>
+</header>
+
+<script>
+  import { lenis } from '../scripts/motion';
+  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  let last = 0;
+  const onScroll = (y: number) => {
+    header.classList.toggle('scrolled', y > 40);
+    header.classList.toggle('hide', y > last && y > 400 && !header.classList.contains('open'));
+    last = y;
+  };
+  if (lenis) lenis.on('scroll', ({ scroll }: { scroll: number }) => onScroll(scroll));
+  else addEventListener('scroll', () => onScroll(scrollY), { passive: true });
+
+  const burger = header.querySelector<HTMLButtonElement>('[data-burger]')!;
+  burger.addEventListener('click', () => {
+    const open = header.classList.toggle('open');
+    burger.setAttribute('aria-expanded', String(open));
+    open ? lenis?.stop() : lenis?.start();
+  });
+  header.querySelectorAll('.sheet a').forEach((a) => a.addEventListener('click', () => { header.classList.remove('open'); lenis?.start(); }));
+
+  // anchor links through Lenis
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#"], a[href^="/#"]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const id = a.getAttribute('href')!.replace('/', '');
+      const el = id.length > 1 && document.querySelector(id);
+      if (el && lenis) { e.preventDefault(); lenis.scrollTo(el as HTMLElement, { offset: -20, duration: 1.6 }); }
+    });
+  });
+</script>
+
+<style>
+  .site-header { position: fixed; inset: 0 0 auto; z-index: 100; transition: transform 0.6s var(--ease-out), opacity 0.4s; }
+  .site-header.hide { transform: translateY(-110%); }
+  .bar { display: flex; align-items: center; gap: 32px; height: 84px; transition: height 0.5s var(--ease-out); }
+  .site-header::before { content: ''; position: absolute; inset: 0; background: rgb(5 5 7 / 0.55); backdrop-filter: blur(18px) saturate(1.4); border-bottom: 1px solid var(--line); opacity: 0; transition: opacity 0.5s; }
+  .site-header.scrolled::before { opacity: 1; }
+  .site-header.scrolled .bar { height: 68px; }
+  .bar, .sheet { position: relative; }
+  .logo { font-size: 30px; letter-spacing: 0.02em; margin-right: auto; }
+  .logo sup { font-family: var(--font-sans); font-size: 10px; vertical-align: super; color: var(--faint); }
+  .links { display: none; gap: 30px; font-size: 14px; color: var(--muted); }
+  .link span { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; }
+  .link span::after { content: attr(data-text); position: absolute; left: 0; top: 100%; color: var(--ink); }
+  .link span, .link span::after { transition: transform 0.5s var(--ease-out); }
+  .link:hover span { transform: translateY(-100%); }
+  .cta { --h: 42px; display: none; padding: 0 20px; font-size: 13px; }
+  .burger { width: 42px; height: 42px; display: grid; place-content: center; gap: 6px; border-radius: 50%; border: 1px solid var(--line); }
+  .burger i { width: 16px; height: 1.5px; background: var(--ink); transition: transform 0.4s var(--ease-out); }
+  .open .burger i:first-child { transform: translateY(3.75px) rotate(45deg); }
+  .open .burger i:last-child { transform: translateY(-3.75px) rotate(-45deg); }
+  .sheet { position: fixed; inset: 0; z-index: -1; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: var(--gutter); background: var(--bg); clip-path: inset(0 0 100% 0); transition: clip-path 0.8s var(--ease-io); }
+  .sheet a { font-size: clamp(56px, 14vw, 96px); transform: translateY(40px); opacity: 0; transition: 0.7s var(--ease-out) calc(0.25s + var(--i) * 60ms); }
+  .open .sheet { clip-path: inset(0); }
+  .open .sheet a { transform: none; opacity: 1; }
+  @media (min-width: 900px) {
+    .links, .cta { display: flex; }
+    .burger, .sheet { display: none; }
+  }
+</style>

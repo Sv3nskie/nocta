@@ -1,0 +1,126 @@
+---
+import { relight } from '../data/site';
+interface Props { day?: string; night?: string }
+const { day = relight.day, night = relight.night } = Astro.props;
+---
+<section class="section dn" id="lab" aria-label="Day and night relight">
+  <div class="wrap section-head split">
+    <h2 class="caps display-l" data-split>Flip the <span class="serif accent">lights</span></h2>
+    <p class="lede" data-reveal>One scene, two moods. Hit the switch and daylight washes out from the button. At night your cursor is a lamp that relights whatever it touches; by day it becomes a patch of sun.</p>
+  </div>
+  <div class="wrap">
+    <div class="frame media is-night" data-dn data-day={day} data-night={night} data-cursor="Lamp">
+      <img src={day} alt="Scene in daylight" class="fallback" loading="lazy" />
+      <canvas data-dn-canvas aria-hidden="true"></canvas>
+      <button class="switch" data-dn-switch aria-pressed="true" aria-label="Toggle day and night">
+        <span class="knob"></span><span class="lbl d">Day</span><span class="lbl n">Night</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { shaderQuad, loadTexture, THREE } from '../scripts/quad';
+  import { gsap } from '../scripts/motion';
+
+  const root = document.querySelector<HTMLElement>('[data-dn]');
+  if (root) {
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-dn-canvas]')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-dn-switch]')!;
+    const frag = /* glsl */ `
+      varying vec2 vUv;
+      uniform sampler2D uDay, uNight;
+      uniform float uHasNight, uMix, uImgA, uTime, uLamp, uHover;
+      uniform vec2 uRes, uMouse, uOrigin;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      vec2 cover(vec2 uv){
+        float a = uRes.x / uRes.y;
+        vec2 s = a > uImgA ? vec2(1.0, uImgA / a) : vec2(a / uImgA, 1.0);
+        return (uv - 0.5) * s + 0.5;
+      }
+      void main(){
+        vec2 uv = cover(vUv);
+        vec3 day = texture2D(uDay, uv).rgb;
+        vec3 night;
+        if (uHasNight > 0.5) night = texture2D(uNight, uv).rgb;
+        else {
+          float l = dot(day, vec3(0.299, 0.587, 0.114));
+          float blue = smoothstep(0.0, 0.15, day.b - day.r);
+          float sky = smoothstep(0.5, 0.8, l) * smoothstep(0.35, 0.75, uv.y) * max(blue, 0.4);
+          night = pow(day, vec3(1.25)) * vec3(0.16, 0.2, 0.38);                 // moonlit grade
+          night = mix(night, mix(vec3(0.01, 0.015, 0.05), vec3(0.04, 0.06, 0.16), uv.y), sky);
+          vec2 g = floor(vUv * uRes / 2.5);
+          float star = step(0.9965, hash(g)) * sky * (0.6 + 0.4 * sin(uTime * 3.0 + hash(g) * 40.0));
+          night += star;
+          // warm practicals: bright, warm-ish day pixels glow like lit windows
+          float warm = smoothstep(0.62, 0.9, l) * smoothstep(-0.05, 0.12, day.r - day.b) * (1.0 - sky);
+          night += vec3(1.0, 0.62, 0.3) * warm * 0.9;
+        }
+        float a = uRes.x / uRes.y;
+        vec2 m = (vUv - uMouse) * vec2(a, 1.0);
+        // day: a soft patch of sunlight follows the cursor (warm key + lifted shadows + a faint halo)
+        float sun = exp(-dot(m, m) * 3.2) * uHover * (1.0 - uMix);
+        float halo = exp(-dot(m, m) * 0.9) * uHover * (1.0 - uMix);
+        float dl = dot(day, vec3(0.299, 0.587, 0.114));
+        day = day * (1.0 + sun * 0.5 * vec3(1.0, 0.88, 0.66)) + pow(day, vec3(0.6)) * sun * 0.22 * (1.0 - dl) + vec3(1.0, 0.82, 0.55) * halo * 0.06;
+        // night: cursor lamp
+        float lamp = exp(-dot(m, m) * 9.0) * uLamp;
+        night += day * vec3(1.0, 0.74, 0.48) * lamp * 1.25 + vec3(1.0, 0.6, 0.3) * lamp * 0.06;
+        // radial wipe from the switch
+        float d = length((vUv - uOrigin) * vec2(a, 1.0));
+        float r = uMix * (a + 1.4);
+        float inside = smoothstep(r, r - 0.12, d);
+        vec3 col = mix(day, night, inside);
+        float rim = smoothstep(0.07, 0.0, abs(d - r)) * step(0.001, uMix) * step(uMix, 0.999);
+        col += vec3(1.0, 0.55, 0.25) * rim * 0.35;
+        gl_FragColor = vec4(col, 1.0);
+      }`;
+
+    Promise.all([loadTexture(root.dataset.day!), loadTexture(root.dataset.night!)]).then(([dayT, nightT]) => {
+      if (!dayT) return;
+      const mouse = new THREE.Vector2(0.5, 0.5), target = new THREE.Vector2(0.5, 0.5);
+      const q = shaderQuad(canvas, frag, {
+        uDay: { value: dayT }, uNight: { value: nightT ?? dayT }, uHasNight: { value: nightT ? 1 : 0 },
+        uMix: { value: 1 }, uImgA: { value: (dayT.image as HTMLImageElement).width / (dayT.image as HTMLImageElement).height },
+        uMouse: { value: mouse }, uOrigin: { value: new THREE.Vector2(0.9, 0.1) }, uLamp: { value: 1 }, uHover: { value: 0 },
+      }, { onFrame: () => mouse.lerp(target, 0.12) });
+      canvas.classList.add('ready');
+
+      root.addEventListener('pointerenter', () => gsap.to(q.uniforms.uHover, { value: 1, duration: 0.9, ease: 'power2.out' }));
+      root.addEventListener('pointerleave', () => gsap.to(q.uniforms.uHover, { value: 0, duration: 0.9, ease: 'power2.out' }));
+      root.addEventListener('pointermove', (e) => {
+        const r = root.getBoundingClientRect();
+        target.set((e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height);
+      });
+      // switch position -> wipe origin
+      const origin = () => {
+        const r = root.getBoundingClientRect(), b = btn.getBoundingClientRect();
+        q.uniforms.uOrigin.value.set((b.left + b.width / 2 - r.left) / r.width, 1 - (b.top + b.height / 2 - r.top) / r.height);
+      };
+      btn.addEventListener('click', () => {
+        origin();
+        const night = btn.getAttribute('aria-pressed') !== 'true';
+        btn.setAttribute('aria-pressed', String(night));
+        root.classList.toggle('is-night', night);
+        root.dataset.cursor = night ? 'Lamp' : 'Sun';
+        gsap.to(q.uniforms.uMix, { value: night ? 1 : 0, duration: 1.6, ease: 'power2.inOut' });
+        gsap.to(q.uniforms.uLamp, { value: night ? 1 : 0, duration: 1.2, delay: night ? 0.8 : 0 });
+      });
+    });
+  }
+</script>
+
+<style>
+  .frame { aspect-ratio: 16 / 9; width: 100%; max-width: 100%; border-radius: 24px; }
+  @media (max-width: 700px) { .frame { aspect-ratio: 4 / 5; border-radius: 16px; } }   /* min-height + aspect-ratio widened it past the phone viewport */
+  .fallback, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  canvas { opacity: 0; transition: opacity 0.8s; }
+  canvas:global(.ready) { opacity: 1; }
+  .switch { position: absolute; right: 24px; top: 24px; z-index: 2; display: flex; align-items: center; width: 150px; height: 52px; padding: 5px; border-radius: 999px; background: rgb(0 0 0 / 0.45); backdrop-filter: blur(14px); border: 1px solid rgb(255 255 255 / 0.15); font-size: 13px; font-weight: 500; }
+  .knob { position: absolute; left: 5px; top: 5px; width: 70px; height: 40px; border-radius: 999px; background: #fff; transition: transform 0.6s var(--ease-out), background 0.4s; }
+  .switch[aria-pressed='true'] .knob { transform: translateX(70px); background: var(--accent); }
+  .lbl { position: relative; flex: 1; text-align: center; transition: color 0.4s; }
+  .lbl.d { color: #000; }
+  .switch[aria-pressed='true'] .lbl.d { color: #fff; }
+  .switch[aria-pressed='true'] .lbl.n { color: #000; }
+</style>

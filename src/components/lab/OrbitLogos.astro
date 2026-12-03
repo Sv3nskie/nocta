@@ -1,0 +1,24 @@
+---
+/** orbit-logo-arcs — partner logos orbit on soft rings around a word. */
+import { logos } from '../../data/site';
+const rings = [logos.slice(0, 4), logos.slice(4, 10)];
+---
+<div class="orbit">
+  <span class="core caps">Trusted</span>
+  {rings.map((r, k) => (
+    <div class="ring" style={`--r:${k === 0 ? 165 : 265}px;--dur:${k === 0 ? 28 : 46}s;--dir:${k === 0 ? 1 : -1}`}>
+      {r.map((l, i) => <span class="logo" style={`--a:${(i / r.length) * 360}deg`}><i style={`--dur:${k === 0 ? 28 : 46}s;--dir:${k === 0 ? 1 : -1}`}>{l}</i></span>)}
+    </div>
+  ))}
+</div>
+
+<style>
+  .orbit { position: relative; height: 560px; display: grid; place-items: center; overflow: hidden; }
+  .core { font-size: clamp(28px, 3vw, 48px); }
+  .ring { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; border: 1px solid var(--line); animation: spin var(--dur) linear infinite; }
+  .logo { position: absolute; left: 50%; top: 50%; transform: rotate(var(--a)) translateX(var(--r)) rotate(calc(-1 * var(--a))); }
+  .logo i { display: block; transform: translate(-50%, -50%); font-style: normal; font-weight: 600; letter-spacing: -0.02em; font-size: 15px; color: rgb(255 255 255 / 0.6); white-space: nowrap; padding: 8px 14px; border-radius: 999px; background: var(--raise); border: 1px solid var(--line); animation: counter var(--dur) linear infinite; }
+  @keyframes spin { to { transform: rotate(calc(360deg * var(--dir))); } }
+  @keyframes counter { to { transform: translate(-50%, -50%) rotate(calc(-360deg * var(--dir))); } }
+  @media (max-width: 640px) { .orbit { height: 420px; } .ring { --r: 110px; } .ring:nth-child(3) { --r: 180px; } }
+</style>

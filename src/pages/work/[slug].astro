@@ -1,0 +1,59 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cta from '../../components/Cta.astro';
+import { works, url, type Work } from '../../data/site';
+
+export function getStaticPaths() {
+  return works.map((w, i) => ({ params: { slug: w.slug }, props: { w, next: works[(i + 1) % works.length] } }));
+}
+const { w, next } = Astro.props as { w: Work; next: Work };
+---
+<Base title={w.title} description={w.summary} image={w.poster} preload={false}>
+  <section class="head wrap">
+    <a href={url("/work")} class="back">← All work</a>
+    <h1 class="caps" data-split="pre">{w.title}</h1>
+    <dl class="facts" data-reveal>
+      <div><dt>Client</dt><dd>{w.client}</dd></div>
+      <div><dt>Year</dt><dd>{w.year}</dd></div>
+      <div><dt>Scope</dt><dd>{w.tags.join(' · ')}</dd></div>
+    </dl>
+  </section>
+
+  <div class="wrap">
+    <div class="media hero-media" data-reveal>
+      {w.video
+        ? <video src={w.video} poster={w.poster} muted loop playsinline autoplay aria-hidden="true"></video>
+        : <img src={w.poster} alt="" />}
+    </div>
+    <p class="summary" data-lit>{w.summary}</p>
+    <div class="gallery">
+      {[w.poster, ...(w.gallery ?? [])].map((g) => (
+        <div class="media g"><img src={g} alt="" loading="lazy" data-parallax="0.15" /></div>
+      ))}
+    </div>
+  </div>
+
+  <a href={url(`/work/${next.slug}`)} class="next wrap" data-cursor="Next">
+    <span class="eyebrow">Next project</span>
+    <span class="caps display-xl">{next.title} →</span>
+  </a>
+  <Cta />
+</Base>
+
+<style>
+  .head { padding-top: clamp(150px, 20vh, 220px); display: grid; gap: 24px; }
+  .back { font-size: 14px; color: var(--muted); }
+  h1 { margin: 0; font-size: clamp(80px, 16vw, 240px); }
+  .facts { display: flex; flex-wrap: wrap; gap: 48px; margin: 0; }
+  dt { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--faint); }
+  dd { margin: 6px 0 0; }
+  .hero-media { margin-top: 64px; aspect-ratio: 16 / 9; }
+  .summary { margin: clamp(80px, 10vw, 140px) 0; font-size: clamp(28px, 3.6vw, 56px); line-height: 1.1; letter-spacing: -0.04em; font-weight: 500; }
+  .gallery { display: grid; gap: 24px; grid-template-columns: 1fr; }
+  @media (min-width: 800px) { .gallery { grid-template-columns: 1fr 1fr; } .g:first-child { grid-column: 1 / -1; } }
+  .g { aspect-ratio: 4 / 3; }
+  .g:first-child { aspect-ratio: 16 / 8; }
+  .g img { height: 120%; margin-top: -10%; }
+  .next { display: grid; gap: 12px; padding-block: clamp(100px, 14vw, 180px); transition: color 0.4s; }
+  .next:hover { color: var(--accent); }
+</style>

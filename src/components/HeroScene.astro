@@ -1,0 +1,226 @@
+---
+/**
+ * Live WebGL hero: a corridor of brushed-metal slabs the camera flies through as you scroll.
+ * Pixel-sharp at any resolution (no video). DOM "chips" are attached to 3D anchors and move with the scene.
+ */
+import { hero } from '../data/site';
+interface Props { length?: number }
+const { length = 220 } = Astro.props;
+const chips = [
+  { t: 0.12, label: 'Scroll-scrubbed film', sub: 'Footage played by the scrollbar' },
+  { t: 0.38, label: 'Real-time WebGL', sub: 'This corridor is rendered live' },
+  { t: 0.62, label: 'Interactive imagery', sub: 'Coverflow · ring · relight' },
+  { t: 0.85, label: 'Built twice', sub: 'Desktop and phone, tuned apart' },
+];
+---
+<section class="hero" data-hero style={`--len:${length}vh`} aria-label="Introduction">
+  <div class="sticky">
+    <canvas data-hero-canvas aria-hidden="true"></canvas>
+    <div class="shade"></div>
+
+    <div class="chips" aria-hidden="true">
+      {chips.map((c, i) => (
+        <div class="chip" data-chip={i} data-t={c.t}>
+          <span class="chip-n">0{i + 1}</span>
+          <span class="chip-l">{c.label}</span>
+          <span class="chip-s">{c.sub}</span>
+        </div>
+      ))}
+    </div>
+
+    <div class="top" data-hero-top>
+      <p class="eyebrow" data-reveal>Independent studio · Est. 2019</p>
+      <h1 class="caps title">
+        <span class="line" data-split="pre">{hero.titleTop}</span>
+        <span class="line" data-split="pre" style="--d:220ms"><em class="serif">{hero.titleBottom.split(' ')[0]}</em> {hero.titleBottom.split(' ').slice(1).join(' ')}</span>
+      </h1>
+      <p class="lede" data-reveal style="--d:500ms">{hero.sub}</p>
+      <div class="ctas" data-reveal style="--d:650ms">
+        <a href="#work" class="btn btn-solid" data-magnetic>See the work <span class="arrow">→</span></a>
+        <a href="#contact" class="btn btn-ghost">Book a call</a>
+      </div>
+    </div>
+
+    <p class="end caps" data-hero-end>Every pixel<br /><span class="serif accent">rendered live</span></p>
+    <div class="hint" data-hero-hint><span class="caps">Scroll</span><i></i></div>
+    <div class="progress" aria-hidden="true"><i data-hero-bar></i></div>
+  </div>
+</section>
+
+<script>
+  import * as THREE from 'three';
+  import { gsap, ScrollTrigger, reduced, afterPreload } from '../scripts/motion';
+
+  const section = document.querySelector<HTMLElement>('[data-hero]')!;
+  const canvas = section.querySelector<HTMLCanvasElement>('[data-hero-canvas]')!;
+  const chips = [...section.querySelectorAll<HTMLElement>('[data-chip]')];
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050507);
+  scene.fog = new THREE.FogExp2(0x050507, 0.055);
+  // studio environment with hard-edged light panels -> crisp reflections on flat metal faces
+  const studioEnv = () => {
+    const env = new THREE.Scene();
+    env.add(new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: 0x08080b, side: THREE.BackSide })));
+    const panel = (w: number, h: number, c: number, i: number, pos: [number, number, number], rot: [number, number, number]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
+      m.position.set(...pos); m.rotation.set(...rot); env.add(m);
+    };
+    panel(16, 3, 0xfff1dc, 9, [0, 9, 0], [Math.PI / 2, 0, 0]);          // top softbox
+    panel(2, 30, 0xffc89a, 7, [-11, 2, 0], [0, Math.PI / 2, 0]);        // warm left strip
+    panel(2, 30, 0x9f8fff, 6, [11, 2, 0], [0, -Math.PI / 2, 0]);        // violet right strip
+    panel(30, 1.2, 0xffffff, 5, [0, -4, -12], [0, 0, 0]);                // thin horizon line
+    panel(6, 6, 0xff6a3d, 3, [0, 0, 14], [0, Math.PI, 0]);               // ember behind camera
+    return env;
+  };
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(studioEnv(), 0.02).texture;
+  scene.environmentIntensity = 1.0;
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 80);
+
+  // ── corridor of brushed-metal slabs ──
+  const LEN = 60, COUNT = 220;
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const mat = new THREE.MeshPhysicalMaterial({ color: 0xd6bb86, metalness: 1, roughness: 0.22, envMapIntensity: 1.2, clearcoat: 0.5, clearcoatRoughness: 0.12 });
+  const slabs = new THREE.InstancedMesh(geo, mat, COUNT);
+  slabs.frustumCulled = false;   // instances span the whole corridor; the culling sphere is the unit box at the origin, so they vanished once the camera passed it
+  const dummy = new THREE.Object3D();
+  const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+  const seeds: { z: number; side: number; y: number; w: number; h: number; d: number; x: number; spin: number }[] = [];
+  for (let i = 0; i < COUNT; i++) {
+    const side = i % 4; // 0 left wall, 1 right wall, 2 ceiling, 3 floor
+    const z = -(i / COUNT) * LEN;
+    const w = rnd(0.6, 2.4), h = rnd(0.5, 2.0), d = rnd(0.8, 3.2);
+    const x = side === 0 ? -rnd(3.2, 5.5) : side === 1 ? rnd(3.2, 5.5) : rnd(-4, 4);
+    const y = side === 2 ? rnd(2.6, 4.5) : side === 3 ? -rnd(2.2, 4) : rnd(-2.4, 2.8);
+    seeds.push({ z, side, y, w, h, d, x, spin: rnd(-0.08, 0.08) });
+  }
+  const place = (p: number) => {
+    seeds.forEach((s, i) => {
+      // slabs slide slightly on scroll so the corridor feels alive
+      const drift = (s.side < 2 ? s.y : s.x) + Math.sin(p * 6 + i) * 0.12;
+      dummy.position.set(s.side < 2 ? s.x : drift, s.side < 2 ? drift : s.y, s.z);
+      dummy.rotation.set(0, s.spin * (1 + p * 2), 0);
+      dummy.scale.set(s.w, s.h, s.d);
+      dummy.updateMatrix();
+      slabs.setMatrixAt(i, dummy.matrix);
+    });
+    slabs.instanceMatrix.needsUpdate = true;
+  };
+  scene.add(slabs);
+
+  // neon strips: thin emissive bars along the corridor
+  const strip = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, 0.06, 4), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff6a3d, emissiveIntensity: 5 }), 30);
+  for (let i = 0; i < 30; i++) {
+    dummy.position.set(i % 2 ? 2.9 : -2.9, rnd(-2.2, 2.2), -(i / 30) * LEN - rnd(0, 2));
+    dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
+    strip.setMatrixAt(i, dummy.matrix);
+  }
+  strip.frustumCulled = false;
+  scene.add(strip);
+
+  // hero object at the end of the corridor: chrome ring + iridescent orb
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.1, 0.36, 96, 320), new THREE.MeshPhysicalMaterial({ color: 0xf4f4f6, metalness: 1, roughness: 0.07, envMapIntensity: 1.5 }));
+  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.8, 128, 96), new THREE.MeshPhysicalMaterial({ color: 0x0f0f14, metalness: 0.7, roughness: 0.1, iridescence: 1, iridescenceIOR: 1.5, iridescenceThicknessRange: [140, 600], clearcoat: 1, envMapIntensity: 1.2 }));
+  const END = -LEN + 1;
+  ring.position.set(0, 0, END); orb.position.set(0, 0, END);
+  scene.add(ring, orb);
+
+  const key = new THREE.PointLight(0xffb070, 60, 30, 1.8); scene.add(key);
+  const rim = new THREE.PointLight(0x8f7dff, 50, 30, 1.8); rim.position.set(-3, 2, END + 2); scene.add(rim);
+  const ember = new THREE.PointLight(0xff6a3d, 30, 20, 1.8); ember.position.set(0, -1, END - 3); scene.add(ember);
+  // corridor practicals: alternating warm / violet lights for metal highlights
+  for (let i = 0; i < 8; i++) {
+    const l = new THREE.PointLight(i % 2 ? 0x8f7dff : 0xffb070, 28, 18, 1.7);
+    l.position.set(i % 2 ? 2.2 : -2.2, i % 3 - 1, -(i + 0.5) * (LEN / 8));
+    scene.add(l);
+  }
+
+  const resize = () => {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.fov = w < h ? 68 : 50; camera.updateProjectionMatrix();
+    renderer.render(scene, camera);   // repaint now: a resized canvas is blank until the next render
+  };
+  new ResizeObserver(resize).observe(canvas); resize();
+
+  // ── scroll + pointer state ──
+  const st = { p: 0, s: 0, mx: 0, my: 0, tx: 0, ty: 0, active: true };
+  addEventListener('pointermove', (e) => { st.mx = e.clientX / innerWidth - 0.5; st.my = e.clientY / innerHeight - 0.5; });
+  const bar = section.querySelector<HTMLElement>('[data-hero-bar]')!;
+  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: section, start: 'top top', end: 'bottom bottom', scrub: true, onUpdate: (t) => { st.p = t.progress; bar.style.transform = `scaleX(${t.progress})`; }, onToggle: (t) => (st.active = t.isActive) } })
+    .to('[data-hero-top]', { yPercent: -40, opacity: 0, filter: 'blur(8px)', duration: 0.28 }, 0.02)
+    .to('[data-hero-hint]', { opacity: 0, duration: 0.1 }, 0)
+    .fromTo('[data-hero-end]', { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.18 }, 0.8);
+  new IntersectionObserver(([e]) => (st.active = e.isIntersecting)).observe(section);
+
+  // chip anchors in world space (attached to corridor walls)
+  const anchors = chips.map((el, i) => ({ el, t: +el.dataset.t!, pos: new THREE.Vector3(i % 2 ? 2.4 : -2.4, i % 2 ? 0.9 : -0.6, 0) }));
+  const v = new THREE.Vector3();
+  let fadeIn = 0;
+  afterPreload(() => gsap.to({ v: 0 }, { v: 1, duration: 1.6, ease: 'power2.out', onUpdate() { fadeIn = this.targets()[0].v; } }));
+
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const tick = () => {
+    requestAnimationFrame(tick);
+    // keep rendering until the eased progress has settled — the pin releases at progress 1 while `s` still lags,
+    // so stopping on inactive froze the ending one or two frames short on first load
+    if (!st.active && Math.abs(st.p - st.s) < 0.0005) return;
+    st.s += (st.p - st.s) * (reduced ? 1 : 0.08);
+    if (Math.abs(st.p - st.s) < 0.0005) st.s = st.p;
+    st.tx += (st.mx - st.tx) * 0.05; st.ty += (st.my - st.ty) * 0.05;
+    const e = smooth(st.s);
+    const z = 4 - e * (LEN - 4);
+    camera.position.set(st.tx * 0.6, st.ty * -0.4, z);
+    camera.rotation.set(st.ty * 0.06, -st.tx * 0.12, Math.sin(st.s * 3) * 0.02);
+    camera.fov = (canvas.clientWidth < canvas.clientHeight ? 68 : 50) + e * 8; camera.updateProjectionMatrix();
+    key.position.set(1.5, 1.5, z - 3);
+    place(st.s);
+    // ring tumbles during the flight, then settles face-on to the viewer at the end
+    const face = THREE.MathUtils.smoothstep(st.s, 0.62, 0.96);
+    ring.rotation.set((0.9 + Math.sin(st.s * 4) * 0.3) * (1 - face), THREE.MathUtils.lerp(st.s * 5, Math.PI * 2, face), 0.1 * (1 - face));
+    orb.position.y = Math.sin(performance.now() * 0.0012) * 0.12;
+    orb.rotation.y += 0.004;
+    renderer.toneMappingExposure = 0.2 + 0.9 * fadeIn;
+    // move chips with the scene
+    anchors.forEach((a) => {
+      const az = 4 - smooth(a.t) * (LEN - 4) - 5;
+      v.copy(a.pos).setZ(az).project(camera);
+      const ahead = az < z, dist = Math.abs(st.s - a.t);
+      const vis = ahead && dist < 0.16 ? 1 - dist / 0.16 : 0;
+      a.el.style.opacity = String(Math.min(1, vis * 1.6));
+      a.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * canvas.clientWidth}px, ${(-v.y * 0.5 + 0.5) * canvas.clientHeight}px) translate(-50%,-50%) scale(${0.85 + vis * 0.15})`;
+    });
+    renderer.render(scene, camera);
+  };
+  tick();
+</script>
+
+<style>
+  .hero { position: relative; height: var(--len); }
+  .sticky { position: sticky; top: 0; height: var(--stage-h, 100dvh); overflow: hidden; background: var(--bg); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgb(5 5 7 / 0.7), transparent 28%, transparent 70%, rgb(5 5 7 / 0.9)); }
+  .top { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; padding: 0 var(--gutter); text-align: center; }
+  .title { margin: 0; font-size: clamp(54px, min(11vw, 14vh), 160px); line-height: 0.88; text-shadow: 0 10px 60px rgb(0 0 0 / 0.6); }
+  .title .line { display: block; white-space: nowrap; }
+  .title em { color: var(--accent); padding-right: 0.06em; }
+  .top .lede { max-width: 34rem; margin: 0; color: rgb(255 255 255 / 0.7); }
+  .ctas { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .chips { position: absolute; inset: 0; pointer-events: none; }
+  .chip { position: absolute; left: 0; top: 0; display: grid; gap: 2px; padding: 14px 18px; border-radius: 14px; background: rgb(10 10 14 / 0.55); border: 1px solid rgb(255 255 255 / 0.12); backdrop-filter: blur(14px); opacity: 0; will-change: transform, opacity; min-width: 220px; }
+  .chip-n { font-size: 11px; letter-spacing: 0.18em; color: var(--accent); }
+  .chip-l { font-family: var(--font-caps); font-size: 26px; line-height: 1; }
+  .chip-s { font-size: 12.5px; color: var(--muted); }
+  .end { position: absolute; left: var(--gutter); bottom: 72px; margin: 0; font-size: clamp(48px, 8vw, 120px); opacity: 0; }
+  .end .serif { text-transform: none; font-size: 0.9em; }
+  .hint { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; font-size: 13px; letter-spacing: 0.2em; color: var(--faint); }
+  .hint i { width: 1px; height: 44px; background: linear-gradient(var(--ink), transparent); animation: hint 1.8s var(--ease-io) infinite; transform-origin: top; }
+  @keyframes hint { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(0); transform-origin: bottom; } }
+  .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line); }
+  .progress i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+</style>

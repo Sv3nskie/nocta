@@ -1,0 +1,41 @@
+---
+/** stacked-deck-testimonials — the next quote pops forward from a deck. */
+import { testimonials } from '../../data/site';
+---
+<div class="sd" data-sd>
+  <div class="deck">
+    {testimonials.map((t, i) => (
+      <figure class="card" style={`--i:${i}`} data-sd-card>
+        <div class="stars">★★★★★</div>
+        <blockquote>“{t.quote}”</blockquote>
+        <figcaption><b>{t.name}</b> · {t.role}</figcaption>
+      </figure>
+    ))}
+  </div>
+  <button class="btn btn-ghost" data-sd-next>Next quote <span class="arrow">→</span></button>
+</div>
+
+<script>
+  import { gsap } from '../../scripts/motion';
+  const root = document.querySelector<HTMLElement>('[data-sd]');
+  if (root) {
+    let cards = [...root.querySelectorAll<HTMLElement>('[data-sd-card]')];
+    const layout = () => cards.forEach((c, i) => gsap.to(c, { y: i * -14, scale: 1 - i * 0.05, opacity: i < 4 ? 1 - i * 0.18 : 0, zIndex: 100 - i, duration: 0.7, ease: 'power3.out', overwrite: true }));
+    layout();
+    root.querySelector('[data-sd-next]')!.addEventListener('click', () => {
+      const top = cards.shift()!; cards.push(top);
+      gsap.to(top, { y: 120, rotate: 6, opacity: 0, duration: 0.45, ease: 'power2.in', onComplete: () => { gsap.set(top, { rotate: 0 }); layout(); } });
+      cards.slice(0, -1).forEach((c, i) => gsap.to(c, { y: i * -14, scale: 1 - i * 0.05, opacity: 1 - i * 0.18, zIndex: 100 - i, duration: 0.6, delay: 0.1, ease: 'power3.out' }));
+    });
+  }
+</script>
+
+<style>
+  .sd { display: grid; gap: 24px; justify-items: center; }
+  .deck { position: relative; width: min(100%, 560px); height: 260px; }
+  .card { position: absolute; inset: 0; margin: 0; padding: 28px; border-radius: 20px; background: linear-gradient(160deg, #1a1a21, #0d0d12); border: 1px solid var(--line); display: grid; gap: 14px; align-content: start; transform-origin: 50% 0; }
+  .stars { color: var(--accent); letter-spacing: 3px; font-size: 13px; }
+  blockquote { margin: 0; font-size: 19px; line-height: 1.4; letter-spacing: -0.02em; }
+  figcaption { font-size: 13px; color: var(--faint); }
+  figcaption b { color: var(--ink); font-weight: 500; }
+</style>

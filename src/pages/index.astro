@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/HeroScene.astro';
+import Statement from '../components/Statement.astro';
+import WorkGrid from '../components/WorkGrid.astro';
+import PinnedWell from '../components/PinnedWell.astro';
+import ScrubStory from '../components/ScrubStory.astro';
+import Coverflow from '../components/Coverflow.astro';
+import RingCarousel from '../components/RingCarousel.astro';
+import DayNight from '../components/DayNight.astro';
+import ImageTrail from '../components/ImageTrail.astro';
+import Process from '../components/Process.astro';
+import Testimonials from '../components/Testimonials.astro';
+import Cta from '../components/Cta.astro';
+import ScrollFilm from '../components/ScrollFilm.astro';
+import Exploded from '../components/Exploded.astro';
+import { works, url } from '../data/site';
+---
+<Base>
+  <Hero />
+  <Statement />
+  <WorkGrid items={works.slice(0, 4)} />
+  <PinnedWell />
+  <ScrubStory
+    src={url("/media/frames/orbit")}
+    poster={url("/media/frames/orbit-poster.webp")}
+    beats={[
+      { kicker: 'Product turn', title: 'Scrub the object', text: 'A rendered product turn, played frame by frame by your scroll. Swap in AI footage or a Blender render.' },
+      { kicker: 'Lighting', title: 'Warm to cool', text: 'The key light sweeps across the scene. Because it is real footage, every reflection is baked in.' },
+      { kicker: 'Close-up', title: 'Push in', text: 'The camera dollies close. Frames stream in coarse-to-fine so scrubbing works before everything loads.' },
+    ]}
+  />
+  <ScrollFilm />
+  <Exploded />
+  <ScrollFilm
+    id="showroom"
+    src={url("/media/frames/house")}
+    poster={url("/media/frames/house-poster.webp")}
+    side="right"
+    focus={{ x: 0.45, y: 0.6 }}
+    length={220}
+    copy={{ eyebrow: 'Shoppable film · 111 frames', title: 'Walk into the', accent: 'room', lede: 'From the terrace, through the glass, into the living room. When the camera settles, every piece is for sale.' }}
+    product={{ ref: 'The Courtyard House · Living room', name: 'Shop the room', sub: '6 pieces · ships in 6 weeks', price: '17,140', total: 'The whole room' }}
+    cta={{ label: 'Order the set', href: '#contact' }}
+    spots={[
+      { x: 0.22, y: 0.72, dx: 110, dy: -160, label: 'Sofa', text: 'Three-seat, bouclé on solid oak frame, 240 cm', price: '5,490' },
+      { x: 0.5, y: 0.5, dx: -230, dy: -120, label: 'Two-seat sofa', text: 'Matching two-seat, 180 cm', price: '3,990' },
+      { x: 0.51, y: 0.67, dx: 120, dy: 110, label: 'Coffee table', text: 'Walnut slab, oiled, 140 × 70 cm', price: '1,490' },
+      { x: 0.66, y: 0.64, dx: -40, dy: -130, label: 'Lounge chairs', text: 'Pair, curved back, swivel base, oat linen', price: '3,780' },
+      { x: 0.41, y: 0.89, dx: 160, dy: -40, label: 'Poufs', text: 'Pair, pebble form, sand bouclé', price: '1,700' },
+      { x: 0.36, y: 0.48, dx: -130, dy: -110, label: 'Side table', text: 'Turned walnut, Ø 45 cm', price: '690' },
+    ]}
+  />
+  <Coverflow />
+  <RingCarousel />
+  <DayNight />
+  <ImageTrail />
+  <Process />
+  <Testimonials />
+  <Cta />
+</Base>

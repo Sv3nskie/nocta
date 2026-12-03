@@ -1,0 +1,20 @@
+---
+/** Wrapper for one catalog demo: eyebrow (category), id, one-line description. */
+interface Props { n: string; cat: string; id: string; text: string; tall?: boolean; full?: boolean }
+const { n, cat, id, text, tall = false, full = false } = Astro.props;
+---
+<section class:list={['lab', { tall, full }]} id={id}>
+  <div class="wrap head">
+    <span class="eyebrow">{n} · {cat}</span>
+    <h2 class="caps">{id}</h2>
+    <p class="lede">{text}</p>
+  </div>
+  <div class:list={[{ wrap: !full }]}><slot /></div>
+</section>
+
+<style>
+  .lab { padding-block: clamp(56px, 8vw, 110px); border-top: 1px solid var(--line); }
+  .head { display: grid; gap: 10px; margin-bottom: 28px; }
+  .head h2 { margin: 0; font-size: clamp(34px, 4.5vw, 64px); }
+  .head .lede { margin: 0; font-size: 15px; }
+</style>

@@ -1,0 +1,74 @@
+---
+import { works, process } from '../data/site';
+interface Props { videos?: { src: string; poster?: string }[] }
+const { videos = [...works.map((w) => ({ src: w.video!, poster: w.poster })), ...process.map((p) => ({ src: p.video, poster: p.video.replace('.mp4', '.webp') }))] } = Astro.props;
+---
+<section class="ring-section" data-ring-section aria-label="Ring carousel">
+  <div class="head wrap">
+    <h2 class="caps display-l" data-split>Spin the <span class="serif accent">ring</span></h2>
+    <p class="lede" data-reveal>Ten films, all playing. Scroll turns it. Grab and throw it.</p>
+  </div>
+  <div class="stage" data-ring-stage data-cursor="Throw">
+    <div class="ring" data-ring style={`--n:${videos.length}`}>
+      {videos.map((v, i) => (
+        <figure class="panel" style={`--i:${i}`}><video data-lazy data-src={v.src} poster={v.poster} muted loop playsinline preload="none" aria-hidden="true"></video></figure>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  import { ScrollTrigger, reduced } from '../scripts/motion';
+  const stage = document.querySelector<HTMLElement>('[data-ring-stage]');
+  if (stage) {
+    const ring = stage.querySelector<HTMLElement>('[data-ring]')!;
+    const n = Number(getComputedStyle(ring).getPropertyValue('--n'));
+    let scrollRot = 0, dragRot = 0, vel = 0, dragging = false, lastX = 0, tiltX = 0, tiltY = 0, visible = false;
+
+    ScrollTrigger.create({
+      trigger: stage, start: 'top bottom', end: 'bottom top',
+      onUpdate: (st) => (scrollRot = st.progress * 360 * 0.45),
+      onToggle: (st) => (visible = st.isActive),
+    });
+    stage.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; vel = 0; stage.setPointerCapture(e.pointerId); });
+    stage.addEventListener('pointermove', (e) => {
+      const r = stage.getBoundingClientRect();
+      tiltX = ((e.clientY - r.top) / r.height - 0.5) * -10;
+      tiltY = ((e.clientX - r.left) / r.width - 0.5) * 8;
+      if (!dragging) return;
+      const dx = e.clientX - lastX; lastX = e.clientX;
+      vel = dx * 0.18; dragRot += vel;
+    });
+    const up = () => (dragging = false);
+    stage.addEventListener('pointerup', up);
+    stage.addEventListener('pointercancel', up);
+    stage.addEventListener('pointerleave', () => { tiltX = 0; tiltY = 0; });
+
+    let cur = 0, tx = 0, ty = 0;
+    const loop = () => {
+      requestAnimationFrame(loop);
+      if (!visible) return;
+      if (!dragging) { dragRot += vel; vel *= 0.95; if (!reduced) dragRot += 0.025; }
+      const goal = scrollRot + dragRot;
+      cur += (goal - cur) * 0.1;
+      tx += (tiltX - tx) * 0.06; ty += (tiltY - ty) * 0.06;
+      ring.style.transform = `rotateX(${-8 + tx}deg) rotateZ(${ty * 0.3}deg) rotateY(${-cur}deg)`;
+      // front panels bright, back panels dim (cheap depth cue)
+      ring.querySelectorAll<HTMLElement>('.panel').forEach((p, i) => {
+        const a = (((i * 360) / n - cur) % 360 + 360) % 360;
+        const front = Math.cos((a * Math.PI) / 180);
+        p.style.filter = `brightness(${0.35 + 0.65 * Math.max(0, front)})`;
+      });
+    };
+    loop();
+  }
+</script>
+
+<style>
+  .ring-section { position: relative; padding-block: clamp(96px, 12vw, 160px) 40px; overflow: hidden; }
+  .head { display: grid; gap: 16px; justify-items: center; text-align: center; }
+  .stage { height: clamp(420px, 60vw, 720px); perspective: 1600px; display: grid; place-items: center; touch-action: pan-y; user-select: none; }
+  .ring { --r: clamp(300px, 42vw, 640px); position: relative; width: clamp(150px, 16vw, 230px); aspect-ratio: 3 / 4; transform-style: preserve-3d; will-change: transform; }
+  .panel { position: absolute; inset: 0; margin: 0; transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--r)); border-radius: 12px; overflow: hidden; backface-visibility: visible; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
+  .panel video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+</style>

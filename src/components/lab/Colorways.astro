@@ -1,0 +1,55 @@
+---
+/** product-colorways — pick a swatch: the next product flies in and the room repaints. */
+interface Props { image: string }
+const { image } = Astro.props;
+const ways = [
+  { name: 'Obsidian', hue: 0, bg: '#15151b' },
+  { name: 'Ember', hue: 25, bg: '#2a160f' },
+  { name: 'Moss', hue: 110, bg: '#10201a' },
+  { name: 'Ultraviolet', hue: 250, bg: '#1a1430' },
+  { name: 'Rose', hue: 320, bg: '#2a1220' },
+];
+---
+<div class="cw" data-cw style={`--bg:${ways[0].bg}`}>
+  <div class="room">
+    {ways.map((w, i) => <img src={image} alt="" class:list={['prod', { on: i === 0 }]} style={`--hue:${w.hue}deg`} data-cw-img loading="lazy" />)}
+    <span class="name caps" data-cw-name>{ways[0].name}</span>
+  </div>
+  <div class="swatches">
+    {ways.map((w, i) => <button class:list={['sw', { on: i === 0 }]} style={`--c:hsl(${w.hue} 60% 55%)`} data-cw-sw={i} data-name={w.name} data-bg={w.bg} aria-label={w.name}></button>)}
+  </div>
+</div>
+
+<script>
+  import { gsap } from '../../scripts/motion';
+  const root = document.querySelector<HTMLElement>('[data-cw]');
+  if (root) {
+    const imgs = [...root.querySelectorAll<HTMLElement>('[data-cw-img]')];
+    const sws = [...root.querySelectorAll<HTMLButtonElement>('[data-cw-sw]')];
+    const name = root.querySelector<HTMLElement>('[data-cw-name]')!;
+    let cur = 0;
+    sws.forEach((b, i) => b.addEventListener('click', () => {
+      if (i === cur) return;
+      const dir = i > cur ? 1 : -1;
+      gsap.to(imgs[cur], { xPercent: -40 * dir, opacity: 0, rotate: -6 * dir, duration: 0.6, ease: 'power3.in', onComplete: () => imgs[cur === i ? 0 : cur].classList.remove('on') });
+      imgs[i].classList.add('on');
+      gsap.fromTo(imgs[i], { xPercent: 60 * dir, opacity: 0, rotate: 8 * dir, scale: 0.9 }, { xPercent: 0, opacity: 1, rotate: 0, scale: 1, duration: 0.9, ease: 'elastic.out(1,0.6)', delay: 0.15 });
+      root.style.setProperty('--bg', b.dataset.bg!);
+      name.textContent = b.dataset.name!;
+      gsap.fromTo(name, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5 });
+      sws.forEach((s, j) => s.classList.toggle('on', j === i));
+      cur = i;
+    }));
+  }
+</script>
+
+<style>
+  .cw { display: grid; gap: 20px; }
+  .room { position: relative; aspect-ratio: 16 / 8; border-radius: var(--radius); overflow: hidden; background: radial-gradient(ellipse at 50% 80%, color-mix(in oklab, var(--bg), white 12%), var(--bg) 60%); transition: background 0.8s; display: grid; place-items: center; }
+  .prod { position: absolute; height: 86%; width: auto; max-width: 70%; object-fit: contain; filter: hue-rotate(var(--hue)) drop-shadow(0 40px 60px rgb(0 0 0 / 0.6)); opacity: 0; }
+  .prod:global(.on) { opacity: 1; }
+  .name { position: absolute; left: 24px; bottom: 16px; font-size: clamp(32px, 4vw, 64px); opacity: 0.9; }
+  .swatches { display: flex; gap: 12px; }
+  .sw { width: 36px; height: 36px; border-radius: 50%; background: var(--c); border: 2px solid transparent; outline: 1px solid var(--line); transition: transform 0.3s var(--ease-out), border-color 0.3s; }
+  .sw:global(.on), .sw:hover { transform: scale(1.2); border-color: var(--ink); }
+</style>

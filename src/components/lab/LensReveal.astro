@@ -1,0 +1,37 @@
+---
+/** hover1 — a blueprint-reveal lens follows the pointer over a photo. */
+interface Props { image: string }
+const { image } = Astro.props;
+---
+<div class="lens media" data-lens data-cursor="Lens">
+  <img class="photo" src={image} alt="" loading="lazy" draggable="false" />
+  <div class="blue" style={`--img:url(${image})`}></div>
+  <div class="grid"></div>
+  <span class="tag">BLUEPRINT · SHEET 01</span>
+</div>
+
+<script>
+  import { touch } from '../../scripts/motion';
+  document.querySelectorAll<HTMLElement>('[data-lens]').forEach((el) => {
+    const cur = { x: 0, y: 0, r: 0 }, to = { x: 0, y: 0, r: 0 };
+    let raf = 0;
+    const tick = () => {
+      cur.x += (to.x - cur.x) * 0.18; cur.y += (to.y - cur.y) * 0.18; cur.r += (to.r - cur.r) * 0.12;
+      el.style.setProperty('--mx', cur.x + 'px'); el.style.setProperty('--my', cur.y + 'px'); el.style.setProperty('--r', cur.r + 'px');
+      raf = Math.abs(to.r - cur.r) > 0.2 || Math.abs(to.x - cur.x) > 0.2 || Math.abs(to.y - cur.y) > 0.2 ? requestAnimationFrame(tick) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+    el.addEventListener('pointermove', (e) => { const b = el.getBoundingClientRect(); to.x = e.clientX - b.left; to.y = e.clientY - b.top; to.r = touch ? 150 : 220; kick(); });
+    el.addEventListener('pointerleave', () => { to.r = 0; kick(); });
+  });
+</script>
+
+<style>
+  .lens { --mx: 50%; --my: 50%; --r: 0px; aspect-ratio: 16 / 8; cursor: none; }
+  .photo { width: 100%; height: 100%; object-fit: cover; }
+  .blue { position: absolute; inset: 0; background: var(--img) center / cover; filter: grayscale(1) invert(1) contrast(1.6) brightness(0.8) sepia(1) hue-rotate(180deg) saturate(3); mix-blend-mode: normal; }
+  .grid { position: absolute; inset: 0; background-image: linear-gradient(rgb(140 190 255 / 0.25) 1px, transparent 1px), linear-gradient(90deg, rgb(140 190 255 / 0.25) 1px, transparent 1px); background-size: 40px 40px; }
+  .blue, .grid { -webkit-mask: radial-gradient(circle var(--r) at var(--mx) var(--my), #000 92%, transparent 100%); mask: radial-gradient(circle var(--r) at var(--mx) var(--my), #000 92%, transparent 100%); }
+  .lens::after { content: ''; position: absolute; left: var(--mx); top: var(--my); width: calc(var(--r) * 2); height: calc(var(--r) * 2); transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgb(180 210 255 / 0.6); box-shadow: 0 0 40px rgb(80 140 255 / 0.35); pointer-events: none; }
+  .tag { position: absolute; left: 20px; bottom: 16px; font-size: 11px; letter-spacing: 0.2em; color: rgb(180 210 255 / 0.9); font-family: ui-monospace, Menlo, Consolas, monospace; }
+</style>
