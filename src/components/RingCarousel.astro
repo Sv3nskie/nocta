@@ -1,7 +1,7 @@
 ---
-import { works, process } from '../data/site';
+import { works, processSteps } from '../data/site';
 interface Props { videos?: { src: string; poster?: string }[] }
-const { videos = [...works.map((w) => ({ src: w.video!, poster: w.poster })), ...process.map((p) => ({ src: p.video, poster: p.video.replace('.mp4', '.webp') }))] } = Astro.props;
+const { videos = [...works.map((w) => ({ src: w.video!, poster: w.poster })), ...processSteps.map((p) => ({ src: p.video, poster: p.video.replace('.mp4', '.webp') }))] } = Astro.props;
 ---
 <section class="ring-section" data-ring-section aria-label="Ring carousel">
   <div class="head wrap">

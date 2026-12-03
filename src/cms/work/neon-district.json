@@ -1,0 +1,16 @@
+{
+  "title": "Neon District",
+  "client": "District Hotels",
+  "year": "2025",
+  "tags": [
+    "Hospitality",
+    "Day/Night"
+  ],
+  "summary": "Every room relit from dusk to midnight with one toggle.",
+  "video": "public/media/stock/videos/work-5.mp4",
+  "poster": "public/media/stock/images/img-13.jpg",
+  "gallery": [
+    "public/media/stock/images/img-14.jpg"
+  ],
+  "order": 5
+}

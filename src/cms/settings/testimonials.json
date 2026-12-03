@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "quote": "People spend minutes on the homepage. Minutes. Our old site had a 70% bounce rate.",
+      "name": "Lena M.",
+      "role": "Founder, Atrium"
+    },
+    {
+      "quote": "The scroll film of our product sells it better than any photo shoot we ever paid for.",
+      "name": "Daniel R.",
+      "role": "CEO, Velour"
+    },
+    {
+      "quote": "Fast, sharp and honest about trade-offs. The site loads quicker than our old template.",
+      "name": "Priya K.",
+      "role": "Marketing Lead, Fluxion"
+    },
+    {
+      "quote": "Guests book the room they saw relight at night. That toggle paid for the project.",
+      "name": "Marco T.",
+      "role": "GM, District Hotels"
+    },
+    {
+      "quote": "They built it twice, desktop and mobile, and it shows. Feels native on a phone.",
+      "name": "Ava S.",
+      "role": "Owner, Ember Roast"
+    },
+    {
+      "quote": "Every investor demo starts on our homepage now.",
+      "name": "Jonas W.",
+      "role": "CTO, Halcyon"
+    }
+  ]
+}

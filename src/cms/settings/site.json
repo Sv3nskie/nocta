@@ -1,0 +1,26 @@
+{
+  "brand": "Nocta",
+  "tagline": "Motion-first web studio",
+  "description": "Nocta designs and builds cinematic websites: scroll-driven film, WebGL scenes and interactive imagery that make people stop scrolling.",
+  "email": "hello@nocta.studio",
+  "phone": "+00 000 000 000",
+  "location": "Remote · Worldwide",
+  "socials": [
+    {
+      "label": "Instagram",
+      "href": "#"
+    },
+    {
+      "label": "Behance",
+      "href": "#"
+    },
+    {
+      "label": "LinkedIn",
+      "href": "#"
+    },
+    {
+      "label": "X",
+      "href": "#"
+    }
+  ]
+}

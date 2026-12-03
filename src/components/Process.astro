@@ -1,5 +1,5 @@
 ---
-import { process } from '../data/site';
+import { processSteps } from '../data/site';
 ---
 <section class="section" id="process" aria-label="Process">
   <div class="wrap">
@@ -8,7 +8,7 @@ import { process } from '../data/site';
       <p class="lede" data-reveal>Four steps, one team, no hand-offs. The cards stack as you scroll.</p>
     </div>
     <div class="stack">
-      {process.map((s, i) => (
+      {processSteps.map((s, i) => (
         <article class="step" style={`--i:${i}`} data-step>
           <div class="copy">
             <span class="n caps">{s.n}</span>

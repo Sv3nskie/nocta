@@ -1,0 +1,16 @@
+{
+  "title": "Fluxion",
+  "client": "Fluxion Labs",
+  "year": "2025",
+  "tags": [
+    "Tech",
+    "Shader"
+  ],
+  "summary": "Liquid-metal shader hero that reacts to the cursor in real time.",
+  "video": "public/media/stock/videos/work-4.mp4",
+  "poster": "public/media/stock/images/img-11.jpg",
+  "gallery": [
+    "public/media/stock/images/img-12.jpg"
+  ],
+  "order": 4
+}

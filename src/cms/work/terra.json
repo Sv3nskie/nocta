@@ -1,0 +1,16 @@
+{
+  "title": "Terra",
+  "client": "Terra Botanics",
+  "year": "2024",
+  "tags": [
+    "Wellness",
+    "Ring carousel"
+  ],
+  "summary": "Macro botanicals spun on a 3D ring you can throw with a flick.",
+  "video": "public/media/stock/videos/work-6.mp4",
+  "poster": "public/media/stock/images/img-15.jpg",
+  "gallery": [
+    "public/media/stock/images/img-16.jpg"
+  ],
+  "order": 6
+}

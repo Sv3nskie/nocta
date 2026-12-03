@@ -1,0 +1,17 @@
+{
+  "title": "Velour",
+  "client": "Velour Atelier",
+  "year": "2026",
+  "tags": [
+    "Fashion",
+    "Video"
+  ],
+  "summary": "Fabric in slow motion, product turns scrubbed frame by frame.",
+  "video": "public/media/stock/videos/work-2.mp4",
+  "poster": "public/media/stock/images/img-05.jpg",
+  "gallery": [
+    "public/media/stock/images/img-06.jpg",
+    "public/media/stock/images/img-07.jpg"
+  ],
+  "order": 2
+}

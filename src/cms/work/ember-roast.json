@@ -1,0 +1,17 @@
+{
+  "title": "Ember Roast",
+  "client": "Ember Coffee Co.",
+  "year": "2025",
+  "tags": [
+    "Food",
+    "Scroll film"
+  ],
+  "summary": "A pour that follows your thumb. Orders up 38% in the first month.",
+  "video": "public/media/stock/videos/work-3.mp4",
+  "poster": "public/media/stock/images/img-08.jpg",
+  "gallery": [
+    "public/media/stock/images/img-09.jpg",
+    "public/media/stock/images/img-10.jpg"
+  ],
+  "order": 3
+}

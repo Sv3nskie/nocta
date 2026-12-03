@@ -6,38 +6,42 @@ export const url = (p: string) => (p.startsWith('/') ? base + p : p);
 const V = (n: string) => url(`/media/stock/videos/${n}.mp4`);
 const I = (n: string) => url(`/media/stock/images/${n}.jpg`);
 
+// ── Content managed in Keystatic (s../cms/*.json). Edit at /keystatic in dev. ──
+type Json = Record<string, any>;
+const one = (m: Record<string, Json>) => Object.values(m)[0] as Json;
+const siteJson = one(import.meta.glob('../cms/settings/site.json', { eager: true, import: 'default' }) as Record<string, Json>);
+const heroJson = one(import.meta.glob('../cms/settings/hero.json', { eager: true, import: 'default' }) as Record<string, Json>);
+const quotesJson = one(import.meta.glob('../cms/settings/testimonials.json', { eager: true, import: 'default' }) as Record<string, Json>);
+const workJson = import.meta.glob('../cms/work/*.json', { eager: true, import: 'default' }) as Record<string, Json>;
+/** Keystatic stores file picks as repo paths (public/media/…); strip `public` and prefix the base. */
+const asset = (p?: string) => (p ? url(p.replace(/^public/, '')) : undefined);
+
 export const site = {
-  brand: 'Nocta',
-  tagline: 'Motion-first web studio',
-  description: 'Nocta designs and builds cinematic websites: scroll-driven film, WebGL scenes and interactive imagery that make people stop scrolling.',
-  email: 'hello@nocta.studio',
-  phone: '+00 000 000 000',
-  location: 'Remote · Worldwide',
+  brand: siteJson.brand as string,
+  tagline: siteJson.tagline as string,
+  description: siteJson.description as string,
+  email: siteJson.email as string,
+  phone: siteJson.phone as string,
+  location: siteJson.location as string,
   nav: [
     { label: 'Work', href: url('/work') },
     { label: 'Lab', href: url('/lab') },
     { label: 'Process', href: url('/#process') },
   ],
-  socials: [
-    { label: 'Instagram', href: '#' },
-    { label: 'Behance', href: '#' },
-    { label: 'LinkedIn', href: '#' },
-    { label: 'X', href: '#' },
-  ],
+  socials: (siteJson.socials ?? []) as { label: string; href: string }[],
 };
 
 export const hero = {
-  titleTop: 'Websites that',
-  titleBottom: 'move people',
-  invite: 'Scroll to enter',
-  sub: 'Bespoke sites built like short films. Scroll-scrubbed video, real-time WebGL and imagery that reacts to every move.',
+  titleTop: heroJson.titleTop as string,
+  titleBottom: heroJson.titleBottom as string,
+  invite: heroJson.invite as string,
+  sub: heroJson.sub as string,
   /** frame sequence made by `npm run frames -- in.mp4 hero` */
   frames: url('/media/frames/hero'),
   poster: url('/media/frames/hero-poster.webp'),
 };
 
-export const statement =
-  'We treat every page like a scene. Light, camera, motion, sound of the scroll. Code and footage blended until visitors forget they are reading a website and start exploring one.';
+export const statement = heroJson.statement as string;
 
 export type Work = {
   slug: string;
@@ -49,16 +53,17 @@ export type Work = {
   video?: string;
   poster: string;
   gallery?: string[];
+  order?: number;
 };
 
-export const works: Work[] = [
-  { slug: 'atrium', title: 'Atrium', client: 'Atrium Architects', year: '2026', tags: ['Architecture', 'WebGL'], summary: 'A scroll-built house: walls rise, light sweeps the rooms, floors lay themselves.', video: V('work-1'), poster: I('img-01'), gallery: [I('img-02'), I('img-03'), I('img-04')] },
-  { slug: 'velour', title: 'Velour', client: 'Velour Atelier', year: '2026', tags: ['Fashion', 'Video'], summary: 'Fabric in slow motion, product turns scrubbed frame by frame.', video: V('work-2'), poster: I('img-05'), gallery: [I('img-06'), I('img-07')] },
-  { slug: 'ember-roast', title: 'Ember Roast', client: 'Ember Coffee Co.', year: '2025', tags: ['Food', 'Scroll film'], summary: 'A pour that follows your thumb. Orders up 38% in the first month.', video: V('work-3'), poster: I('img-08'), gallery: [I('img-09'), I('img-10')] },
-  { slug: 'fluxion', title: 'Fluxion', client: 'Fluxion Labs', year: '2025', tags: ['Tech', 'Shader'], summary: 'Liquid-metal shader hero that reacts to the cursor in real time.', video: V('work-4'), poster: I('img-11'), gallery: [I('img-12')] },
-  { slug: 'neon-district', title: 'Neon District', client: 'District Hotels', year: '2025', tags: ['Hospitality', 'Day/Night'], summary: 'Every room relit from dusk to midnight with one toggle.', video: V('work-5'), poster: I('img-13'), gallery: [I('img-14')] },
-  { slug: 'terra', title: 'Terra', client: 'Terra Botanics', year: '2024', tags: ['Wellness', 'Ring carousel'], summary: 'Macro botanicals spun on a 3D ring you can throw with a flick.', video: V('work-6'), poster: I('img-15'), gallery: [I('img-16')] },
-];
+export const works: Work[] = Object.entries(workJson)
+  .map(([file, w]) => ({
+    slug: file.split('/').pop()!.replace(/\.json$/, ''),
+    title: w.title, client: w.client, year: w.year, tags: w.tags ?? [], summary: w.summary,
+    video: asset(w.video), poster: asset(w.poster)!, gallery: (w.gallery ?? []).map((g: string) => asset(g)!),
+    order: w.order ?? 99,
+  }))
+  .sort((a, b) => a.order - b.order);
 
 export const logos = ['Atrium', 'VELOUR', 'ember.', 'Fluxion', 'District', 'TERRA', 'Monolith', 'Halcyon', 'Oro&Co', 'Parallax'];
 
@@ -79,21 +84,14 @@ export const capabilities = [
   { name: 'Interactive imagery', text: 'Coverflows, rings, trails and lenses. Images you can grab, throw and play with.', video: V('work-6') },
 ];
 
-export const process = [
+export const processSteps = [
   { n: '01', title: 'Plan', text: 'Goals, audience and the one feeling the site must leave. We storyboard the scroll before we design a pixel.', video: V('process-1') },
   { n: '02', title: 'Design', text: 'Art direction, type and motion studies. Footage is generated, shot or rendered to match the story.', video: V('process-2') },
   { n: '03', title: 'Build', text: 'Hand-written Astro, GSAP and WebGL. Built twice: once for desktop, once for a thumb on a phone.', video: V('process-3') },
   { n: '04', title: 'Launch', text: 'Speed-tuned, SEO-ready and measured. Then we keep shipping improvements.', video: V('process-4') },
 ];
 
-export const testimonials = [
-  { quote: 'People spend minutes on the homepage. Minutes. Our old site had a 70% bounce rate.', name: 'Lena M.', role: 'Founder, Atrium' },
-  { quote: 'The scroll film of our product sells it better than any photo shoot we ever paid for.', name: 'Daniel R.', role: 'CEO, Velour' },
-  { quote: 'Fast, sharp and honest about trade-offs. The site loads quicker than our old template.', name: 'Priya K.', role: 'Marketing Lead, Fluxion' },
-  { quote: 'Guests book the room they saw relight at night. That toggle paid for the project.', name: 'Marco T.', role: 'GM, District Hotels' },
-  { quote: 'They built it twice, desktop and mobile, and it shows. Feels native on a phone.', name: 'Ava S.', role: 'Owner, Ember Roast' },
-  { quote: 'Every investor demo starts on our homepage now.', name: 'Jonas W.', role: 'CTO, Halcyon' },
-];
+export const testimonials = (quotesJson.items ?? []) as { quote: string; name: string; role: string }[];
 
 export const faq = [
   { q: 'How long does a site take?', a: 'Most projects launch in four to six weeks. Footage generation and rendering happen in parallel with design, so motion never holds up the build.' },

@@ -1,0 +1,18 @@
+{
+  "title": "Atrium",
+  "client": "Atrium Architects",
+  "year": "2026",
+  "tags": [
+    "Architecture",
+    "WebGL"
+  ],
+  "summary": "A scroll-built house: walls rise, light sweeps the rooms, floors lay themselves.",
+  "video": "public/media/stock/videos/work-1.mp4",
+  "poster": "public/media/stock/images/img-01.jpg",
+  "gallery": [
+    "public/media/stock/images/img-02.jpg",
+    "public/media/stock/images/img-03.jpg",
+    "public/media/stock/images/img-04.jpg"
+  ],
+  "order": 1
+}
